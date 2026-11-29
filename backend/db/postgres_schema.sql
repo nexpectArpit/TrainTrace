@@ -163,7 +163,7 @@ CREATE TABLE IF NOT EXISTS schema_migrations (
 CREATE INDEX IF NOT EXISTS run_experiment ON runs(experiment_id);
 CREATE INDEX IF NOT EXISTS metric_run ON epoch_metrics(run_id, epoch);
 CREATE INDEX IF NOT EXISTS event_run ON events(run_id, id);
-CREATE INDEX IF NOT EXISTS session_user ON sessions(user_id);
+CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions(user_id);
 CREATE INDEX IF NOT EXISTS exp_user ON experiments(user_id);
 CREATE INDEX IF NOT EXISTS model_user ON models(user_id);
 CREATE INDEX IF NOT EXISTS decision_run_id ON decisions(run_id, id);
