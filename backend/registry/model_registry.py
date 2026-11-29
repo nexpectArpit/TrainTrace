@@ -84,6 +84,11 @@ class ModelRegistry:
                     os.replace(temp, target)
                 finally:
                     temp.unlink(missing_ok=True)
+                from cloud.object_storage import upload_file
+
+                upload_file(
+                    f"registry/{target.relative_to(REGISTRY_DIR.resolve()).as_posix()}", target
+                )
                 manifest = {
                     "manifest_schema_version": 1,
                     "source_experiment": exp,

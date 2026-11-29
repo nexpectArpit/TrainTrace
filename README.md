@@ -3,6 +3,9 @@
 TrainTrace is a local ML investigation workspace. It connects seeded PyTorch training, holdout evaluation, reproducibility studies, candidate comparisons, human decision history, immutable model versions, and version-bound inference.
 
 # deployements
+
+For durable hosting on the free Render plan, use Neon Postgres plus a private
+Neon Object Storage bucket; see [the free Render persistence setup](docs/deployment/FREE_RENDER_PERSISTENCE.md).
  backend: https://traintrace-api.onrender.com
  frontend: https://traintrace-web.onrender.com
  
@@ -41,7 +44,7 @@ python3 scripts/inspect_run.py --run-id YOUR_RUN_ID --json
 
 The command prints the run status, latest saved epoch, latest sampled batch, errors, evaluation, and absolute artifact paths. By default it skips audit replay runs so a replay does not hide the latest run you launched. `--include-replays` selects the latest run of either kind. It honors `TRAINTRACE_STORAGE_DIR` and does not require the API or PyTorch to be running.
 
-For code tracing: `backend/tracking/tracker.py` coordinates local training; `backend/tracking/progress_recorder.py` writes batch samples and epoch metrics; `backend/tracking/metrics_export.py` mirrors completed epochs into CSV. `backend/db/database.py` and `backend/db/migrations.py` define the tables. `backend/repositories/run_repository.py` reads saved metrics; `backend/api/routers/runs.py` serves run status; `frontend/src/app/useLiveRun.js` polls it; `frontend/src/features/training/RunExecutionPanel.jsx` displays the evidence. SQLite is the durable source; `backend/storage/artifacts/runs/<run-id>/metrics/<run-id>_metrics.csv` is its readable per-epoch copy.
+For code tracing: `backend/tracking/tracker.py` coordinates local training; `backend/tracking/progress_recorder.py` writes batch samples and epoch metrics; `backend/tracking/metrics_export.py` mirrors completed epochs into CSV. `backend/db/database.py` and `backend/db/migrations.py` define the local SQLite tables. Hosted deployments use Neon Postgres for records and Neon Object Storage for artifact files; setup is in [the persistence guide](docs/deployment/FREE_RENDER_PERSISTENCE.md). `backend/repositories/run_repository.py` reads saved metrics; `backend/api/routers/runs.py` serves run status; `frontend/src/app/useLiveRun.js` polls it; `frontend/src/features/training/RunExecutionPanel.jsx` displays the evidence. Locally, SQLite is the source of truth and `backend/storage/artifacts/runs/<run-id>/metrics/<run-id>_metrics.csv` is its readable per-epoch copy.
 
 ### Artifact folders
 

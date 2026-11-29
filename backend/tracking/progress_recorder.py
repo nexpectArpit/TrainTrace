@@ -51,10 +51,10 @@ class TrainingProgressRecorder:
         if not self.samples:
             return
         conn.executemany(
-            "INSERT OR IGNORE INTO run_progress_samples("
+            "INSERT INTO run_progress_samples("
             "run_id,epoch,batch_idx,total_batches,batch_loss,running_acc,"
             "samples_per_sec,device_memory_mb,worker_cpu_percent,peak_rss_mb,observed_at) "
-            "VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+            "VALUES(?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(run_id,epoch,batch_idx) DO NOTHING",
             self.samples,
         )
         self.samples.clear()

@@ -10,7 +10,7 @@ import tempfile
 import time
 from pathlib import Path, PurePosixPath
 
-from config import ARTIFACTS_DIR, DATA_DIR, REGISTRY_DIR
+from config import ARTIFACTS_DIR, DATA_DIR, DATABASE_IS_POSTGRES, REGISTRY_DIR
 from db.database import get_db_connection
 from storage import resolve_managed_path, sha256
 
@@ -79,6 +79,11 @@ def prune_orphans(report, older_than_days):
 
 
 def create_backup(destination):
+    if DATABASE_IS_POSTGRES:
+        raise RuntimeError(
+            "This backup command supports local SQLite only. For hosted Postgres, "
+            "use the database provider's export; managed artifacts are stored in the configured object bucket."
+        )
     destination = Path(destination).expanduser().resolve()
     destination.parent.mkdir(parents=True, exist_ok=True)
     with closing(get_db_connection()) as conn:

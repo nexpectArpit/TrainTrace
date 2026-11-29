@@ -85,7 +85,7 @@ def record_decision(payload):
         }
         details = payload.model_dump(exclude={"run_id", "status", "rationale"})
         cursor = conn.execute(
-            "INSERT INTO decisions(run_id,status,rationale,details_json,evidence_json) VALUES(?,?,?,?,?)",
+            "INSERT INTO decisions(run_id,status,rationale,details_json,evidence_json) VALUES(?,?,?,?,?) RETURNING id",
             (
                 payload.run_id,
                 payload.status,
@@ -94,4 +94,4 @@ def record_decision(payload):
                 encode_snapshot("decision_evidence", evidence),
             ),
         )
-        return {"message": "Decision recorded", "decision_id": cursor.lastrowid}
+        return {"message": "Decision recorded", "decision_id": cursor.fetchone()["id"]}

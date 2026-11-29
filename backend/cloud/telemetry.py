@@ -31,12 +31,13 @@ def _save_batch(
 ) -> None:
     with database() as conn:
         conn.execute(
-            """INSERT OR IGNORE INTO run_progress_samples(
+            """INSERT INTO run_progress_samples(
                 run_id,epoch,batch_idx,total_batches,batch_loss,running_acc,
                 samples_per_sec,device_memory_mb,worker_cpu_percent,peak_rss_mb,
                 gpu_utilization_pct,gpu_memory_used_mb,gpu_memory_total_mb,
                 gpu_memory_utilization_pct,gpu_temperature_c,gpu_power_watts,observed_at
-            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,datetime('now'))""",
+            ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+            ON CONFLICT(run_id,epoch,batch_idx) DO NOTHING""",
             (
                 run_id,
                 metric["epoch"],
@@ -47,6 +48,7 @@ def _save_batch(
                 metric.get("samples_per_sec"),
                 metric.get("device_memory_mb"),
                 *(metric.get(key) for key in METRIC_FIELDS),
+                int(time.time() * 1000),
             ),
         )
     progress = {

@@ -1,12 +1,109 @@
 """SQLite schema migrations. Legacy records are preserved with unknown provenance."""
 
 import sqlite3
+import re
+import os
 from contextlib import contextmanager, closing
-from config import DB_PATH
+from pathlib import Path
+from config import DATABASE_IS_POSTGRES, DATABASE_URL, DB_PATH
 from db.migrations import MIGRATIONS
 
 
+class _PostgresRow(dict):
+    """A dict-like row that also preserves SQLite's row[0] access pattern."""
+
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return tuple(self.values())[key]
+        return super().__getitem__(key)
+
+
+class _PostgresCursor:
+    def __init__(self, cursor):
+        self._cursor = cursor
+
+    def _row(self, row):
+        if row is None:
+            return None
+        return _PostgresRow(
+            (column.name, value)
+            for column, value in zip(self._cursor.description, row, strict=True)
+        )
+
+    def fetchone(self):
+        return self._row(self._cursor.fetchone())
+
+    def fetchall(self):
+        return [self._row(row) for row in self._cursor.fetchall()]
+
+    def __iter__(self):
+        while row := self.fetchone():
+            yield row
+
+
+class _PostgresConnection:
+    """Small DB-API adapter so existing parameterized queries work on Postgres."""
+
+    def __init__(self, connection):
+        self._connection = connection
+
+    def execute(self, sql, parameters=()):
+        # TrainTrace SQL uses SQLite's qmark parameters; psycopg uses %s.
+        sql = sql.replace("BEGIN IMMEDIATE", "BEGIN")
+        sql = sql.replace("rowid", "id")
+        sql = sql.replace("datetime('now')", "(EXTRACT(EPOCH FROM CURRENT_TIMESTAMP)*1000)::BIGINT")
+        sql = sql.replace(
+            "COALESCE(json_extract(r.final_evaluation_json,'$.legacy_preselection_test_exposure'),0)=0",
+            "COALESCE(json_extract(r.final_evaluation_json,'$.legacy_preselection_test_exposure'),'0')='0'",
+        )
+        sql = re.sub(
+            r"(?<!FROM )\bCURRENT_TIMESTAMP\b(?!::)", "CURRENT_TIMESTAMP::text", sql
+        )
+        sql = sql.replace("?", "%s")
+        cursor = self._connection.execute(sql, parameters)
+        return _PostgresCursor(cursor)
+
+    def executemany(self, sql, parameters):
+        sql = sql.replace("BEGIN IMMEDIATE", "BEGIN").replace("rowid", "id")
+        sql = sql.replace("datetime('now')", "(EXTRACT(EPOCH FROM CURRENT_TIMESTAMP)*1000)::BIGINT")
+        sql = sql.replace("?", "%s")
+        return _PostgresCursor(self._connection.cursor().executemany(sql, parameters))
+
+    def executescript(self, sql):
+        for statement in sql.split(";"):
+            if statement.strip():
+                self.execute(statement)
+
+    def commit(self):
+        self._connection.commit()
+
+    def rollback(self):
+        self._connection.rollback()
+
+    def close(self):
+        self._connection.close()
+
+
+def table_columns(table):
+    """Return column metadata in the shape consumed by the metrics exporter."""
+    if not DATABASE_IS_POSTGRES:
+        with database() as conn:
+            return [dict(row) for row in conn.execute(f"PRAGMA table_info({table})")]
+    with database() as conn:
+        rows = conn.execute(
+            "SELECT column_name AS name, ordinal_position AS cid, data_type "
+            "FROM information_schema.columns "
+            "WHERE table_schema=current_schema() AND table_name=? ORDER BY ordinal_position",
+            (table,),
+        ).fetchall()
+    return rows
+
+
 def get_db_connection():
+    if DATABASE_IS_POSTGRES:
+        import psycopg
+
+        return _PostgresConnection(psycopg.connect(DATABASE_URL, connect_timeout=15))
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(str(DB_PATH), timeout=15)
     conn.row_factory = sqlite3.Row
@@ -36,6 +133,42 @@ def database():
 
 
 def init_db():
+    if (
+        os.getenv("TRAINTRACE_PERSISTENCE_REQUIRED") == "1"
+        and not DATABASE_IS_POSTGRES
+    ):
+        raise RuntimeError(
+            "Render uses ephemeral local storage. Set DATABASE_URL to the hosted Postgres URL before starting TrainTrace."
+        )
+    if DATABASE_IS_POSTGRES:
+        from cloud.object_storage import enabled as object_storage_enabled
+
+        if not object_storage_enabled():
+            raise RuntimeError(
+                "Hosted Postgres is configured, but Neon Object Storage is not. Set "
+                "AWS_ENDPOINT_URL_S3, AWS_REGION, AWS_ACCESS_KEY_ID, "
+                "AWS_SECRET_ACCESS_KEY, and TRAINTRACE_OBJECT_BUCKET to keep checkpoints durable."
+            )
+        schema_path = Path(__file__).with_name("postgres_schema.sql")
+        with database() as conn:
+            conn.executescript(schema_path.read_text(encoding="utf-8"))
+            conn.execute("""
+                CREATE OR REPLACE FUNCTION json_extract(document text, path text)
+                RETURNS text LANGUAGE sql IMMUTABLE PARALLEL SAFE AS $$
+                  SELECT CASE jsonb_typeof(value)
+                    WHEN 'string' THEN value #>> '{}'
+                    WHEN 'boolean' THEN CASE WHEN (value #>> '{}')::boolean THEN '1' ELSE '0' END
+                    WHEN 'null' THEN NULL
+                    ELSE value::text
+                  END
+                  FROM (SELECT jsonb_path_query_first(document::jsonb, path::jsonpath) AS value) extracted
+                $$
+            """)
+            conn.execute(
+                "INSERT INTO schema_migrations(version) VALUES(?) ON CONFLICT(version) DO NOTHING",
+                (11,),
+            )
+        return
     with database() as c:
         version = c.execute("PRAGMA user_version").fetchone()[0]
         if version == 0 and c.execute("SELECT 1 FROM sqlite_master WHERE name='runs'").fetchone():

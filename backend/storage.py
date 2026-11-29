@@ -28,6 +28,10 @@ def find_run_artifact(run_id, filename, category):
     path = run_artifact_path(run_id, filename, category, create=False)
     if path.is_file():
         return path
+    nested_key = f"runs/{run_id}/{category}/{filename}"
+    path = resolve_managed_path(ARTIFACTS_DIR, nested_key)
+    if path.is_file():
+        return path
     return contained(ARTIFACTS_DIR, filename)
 
 
@@ -46,6 +50,12 @@ def resolve_managed_path(root, key):
     path = candidate.resolve() if candidate.is_absolute() else (root / candidate).resolve()
     if not path.is_relative_to(root) or path == root:
         raise ValueError("Managed storage key escapes its storage root.")
+    if not path.is_file() and not candidate.is_absolute():
+        from cloud.object_storage import download_file
+        from config import REGISTRY_DIR
+
+        prefix = "registry" if root == REGISTRY_DIR.resolve() else "artifacts"
+        download_file(f"{prefix}/{candidate.as_posix()}", path)
     return path
 
 
@@ -62,6 +72,10 @@ def record_artifact(run_id, kind, path):
     if not path.is_relative_to(ARTIFACTS_DIR.resolve()):
         raise ValueError("Unmanaged artifact")
     digest = sha256(path)
+    from cloud.object_storage import upload_file
+
+    key = path.relative_to(ARTIFACTS_DIR.resolve()).as_posix()
+    upload_file(f"artifacts/{key}", path)
     with database() as c:
         c.execute(
             """INSERT INTO artifacts(id,run_id,kind,path,sha256,size_bytes) VALUES(?,?,?,?,?,?)
@@ -70,7 +84,7 @@ def record_artifact(run_id, kind, path):
                 uuid4().hex,
                 run_id,
                 kind,
-                path.relative_to(ARTIFACTS_DIR.resolve()).as_posix(),
+                key,
                 digest,
                 path.stat().st_size,
             ),

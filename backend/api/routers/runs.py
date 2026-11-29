@@ -1,6 +1,7 @@
 """Execution, cancellation, live state and comparison endpoints."""
 
 import json
+import time
 from typing import Any
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse, Response
@@ -240,12 +241,13 @@ def record_run_telemetry(run_id: str, payload: dict[str, Any]):
         if not row:
             raise HTTPException(404, "Run not found")
         c.execute(
-            """INSERT OR IGNORE INTO run_progress_samples(
+            """INSERT INTO run_progress_samples(
                 run_id, epoch, batch_idx, total_batches, batch_loss, running_acc,
                 samples_per_sec, device_memory_mb, worker_cpu_percent, peak_rss_mb,
                 gpu_utilization_pct, gpu_memory_used_mb, gpu_memory_total_mb, gpu_memory_utilization_pct,
                 gpu_temperature_c, gpu_power_watts, observed_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))""",
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT(run_id,epoch,batch_idx) DO NOTHING""",
             (
                 run_id,
                 payload.get("epoch", 1),
@@ -263,6 +265,7 @@ def record_run_telemetry(run_id: str, payload: dict[str, Any]):
                 payload.get("gpu_memory_utilization_pct"),
                 payload.get("gpu_temperature_c"),
                 payload.get("gpu_power_watts"),
+                int(time.time() * 1000),
             ),
         )
         current_progress = {}

@@ -5,21 +5,44 @@ services:
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     plan: free
-    healthCheckPath: /api/v1/system/info
+    healthCheckPath: /health
     envVars:
       - key: TRAINTRACE_STORAGE_DIR
-        value: /data/storage
+        value: /tmp/traintrace-storage
+      - key: TRAINTRACE_PERSISTENCE_REQUIRED
+        value: "1"
+      - key: DATABASE_URL
+        sync: false
+      - key: TRAINTRACE_AUTH_ENABLED
+        value: "1"
+      - key: TRAINTRACE_AUTH_SECRET
+        sync: false
+      - key: TRAINTRACE_FRONTEND_URL
+        value: https://traintrace-web.onrender.com
+      - key: TRAINTRACE_COOKIE_SECURE
+        value: "1"
+      - key: TRAINTRACE_CORS_ORIGINS
+        value: https://traintrace-web.onrender.com
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: GOOGLE_REDIRECT_URI
+        value: https://traintrace-web.onrender.com/api/v1/auth/google/callback
+      - key: AWS_ENDPOINT_URL_S3
+        sync: false
+      - key: AWS_REGION
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: TRAINTRACE_OBJECT_BUCKET
+        value: traintrace-artifacts
       - key: KAGGLE_API_TOKEN
         sync: false
       - key: TRAINTRACE_CALLBACK_URL
         sync: false
-      - key: TRAINTRACE_CORS_ORIGINS
-        sync: false
-    # Uncomment when upgrading from free to starter+ for persistent SQLite & checkpoints:
-    # disk:
-    #   name: traintrace-storage
-    #   mountPath: /data/storage
-    #   sizeGB: 5
 
   - type: web
     name: traintrace-web

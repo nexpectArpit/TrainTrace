@@ -2,7 +2,7 @@
 
 import csv
 
-from db.database import database
+from db.database import database, table_columns
 from storage import record_artifact, run_artifact_path
 
 
@@ -19,8 +19,7 @@ def initialize_metrics_csv(run_id):
 
 
 def database_connection_columns():
-    with database() as c:
-        return [dict(r) for r in c.execute("PRAGMA table_info(epoch_metrics)")]
+    return table_columns("epoch_metrics")
 
 
 def append_metrics_csv(run_id, epoch):

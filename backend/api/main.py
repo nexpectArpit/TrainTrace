@@ -4,7 +4,7 @@ import os
 import subprocess
 import sys
 from contextlib import asynccontextmanager
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from db.database import init_db, database
 from api.routers import auth, experiments, runs, registry, inference, cloud
@@ -51,6 +51,17 @@ app.add_middleware(
 @app.get("/")
 def root_endpoint():
     return {"status": "online", "service": "TrainTrace", "docs_url": "/docs"}
+
+
+@app.get("/health")
+def health_endpoint():
+    """Minimal public health probe; also confirms the configured database responds."""
+    try:
+        with database() as c:
+            c.execute("SELECT 1").fetchone()
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail="Database unavailable") from exc
+    return {"status": "ok", "database": "connected"}
 
 
 @app.get("/api/v1/system/info")

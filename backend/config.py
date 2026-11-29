@@ -51,11 +51,21 @@ for directory in [DATA_DIR, DATABASE_DIR, ARTIFACTS_DIR, REGISTRY_DIR]:
 # -----------------------------------------------------------------------------
 # 2. DATABASE CONFIGURATION
 # -----------------------------------------------------------------------------
-# Absolute path to the SQLite database file
+# Absolute path to the local SQLite database file (local development and tests).
 DB_PATH = DATABASE_DIR / "traintrace.db"
 
-# SQLAlchemy-compatible or SQLite connection string URI
-DATABASE_URL = f"sqlite:///{DB_PATH}"
+# An external PostgreSQL URL can be used on ephemeral hosts such as Render Free.
+# The default remains SQLite for local development.
+DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DB_PATH}").strip()
+DATABASE_IS_POSTGRES = DATABASE_URL.startswith(("postgres://", "postgresql://"))
+
+# Private S3-compatible storage for durable run artifacts (Neon Object Storage
+# in hosted deployments; endpoint and credentials are branch-scoped by Neon).
+OBJECT_STORAGE_ENDPOINT = os.getenv("AWS_ENDPOINT_URL_S3", "").strip()
+OBJECT_STORAGE_REGION = os.getenv("AWS_REGION", "").strip()
+OBJECT_STORAGE_ACCESS_KEY_ID = os.getenv("AWS_ACCESS_KEY_ID", "").strip()
+OBJECT_STORAGE_SECRET_ACCESS_KEY = os.getenv("AWS_SECRET_ACCESS_KEY", "").strip()
+OBJECT_STORAGE_BUCKET = os.getenv("TRAINTRACE_OBJECT_BUCKET", "traintrace-artifacts").strip()
 
 # -----------------------------------------------------------------------------
 # 3. DEFAULT EXPERIMENT & PYTORCH HYPERPARAMETERS
