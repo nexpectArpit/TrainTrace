@@ -114,6 +114,7 @@ export default function CompareFilters({ workspace }) {
               type="number"
               min="0"
               max="4294967295"
+              placeholder="e.g. 42"
               value={seedFilter}
               onChange={(v) => setSeedFilter(v === null ? "" : String(v))}
             />
@@ -135,6 +136,7 @@ export default function CompareFilters({ workspace }) {
               min="0"
               max="100"
               step="any"
+              placeholder="0"
               value={validationMin}
               aria-invalid={validationRangeInvalid}
               onChange={(v) => setValidationMin(v === null ? "" : String(v))}
@@ -145,6 +147,7 @@ export default function CompareFilters({ workspace }) {
               min="0"
               max="100"
               step="any"
+              placeholder="100"
               value={validationMax}
               aria-invalid={validationRangeInvalid}
               onChange={(v) => setValidationMax(v === null ? "" : String(v))}

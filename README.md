@@ -2,6 +2,10 @@
 
 TrainTrace is a local ML investigation workspace. It connects seeded PyTorch training, holdout evaluation, reproducibility studies, candidate comparisons, human decision history, immutable model versions, and version-bound inference.
 
+# deployements
+ backend: https://traintrace-api.onrender.com
+ frontend: https://traintrace-web.onrender.com
+ 
 The workspace supports **CIFAR-10, CIFAR-100, MNIST, Fashion-MNIST, and SVHN** on a single-user macOS/Linux workstation, with one local compute job at a time. Kaggle GPU execution is optional and requires your own credentials. The original product specification is in [docs/PRD](docs/PRD/Tracked_Training_Pipeline_PRD.md); the current refactor status is in [the MVP refactor plan](docs/architecture/MVP_REFACTOR_PLAN.md).
 
 ## Run locally

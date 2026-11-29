@@ -1,6 +1,18 @@
-.registry-model-table {
-  min-width: 950px;
+.app-shell .table-scroll > table.registry-model-table {
+  width: 100%;
+  min-width: 0;
   font-variant-numeric: tabular-nums;
+}
+.registry-model-table th,
+.registry-model-table td {
+  padding: 7px 5px;
+  font-size: 0.76rem;
+}
+.registry-model-table td:nth-child(2) {
+  max-width: 145px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .registry-model-table th:nth-child(5),
 .registry-model-table td:nth-child(5) {

@@ -93,11 +93,10 @@ export default function Audits({ workspace }) {
           </div>
         )}
       </Panel>
-      <Panel title="Reproducibility protocols">
-        <p>
-          These optional checks replay the saved configuration. They do not open
-          the final test split.
-        </p>
+      <Panel
+        title="Reproducibility protocols"
+        info="These optional checks replay the saved configuration. They do not open the final test split."
+      >
         {queueBlockedReason && (
           <p className="queue-disabled-reason" role="status">
             {queueBlockedReason}

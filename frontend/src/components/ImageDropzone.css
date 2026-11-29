@@ -1,0 +1,104 @@
+.tt-dropzone {
+  position: relative;
+  border: 1px dashed var(--tt-border, #b5c3ca);
+  border-radius: 6px;
+  background: var(--tt-canvas, #f3f6f8);
+  transition:
+    border-color 140ms ease,
+    background-color 140ms ease;
+}
+
+.tt-dropzone:hover,
+.tt-dropzone.is-dragging {
+  border-color: var(--tt-blue, #1686d2);
+  background: rgba(22, 134, 210, 0.06);
+}
+
+.tt-dropzone.has-file {
+  border-style: solid;
+}
+
+.tt-dropzone-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.app-shell .tt-dropzone-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 76px;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--tt-muted, #61717a);
+  font-size: 0.78rem;
+  font-weight: 400;
+  text-align: center;
+}
+
+.app-shell .tt-dropzone-empty:hover:enabled {
+  background: transparent;
+  color: var(--tt-text, #202b30);
+}
+
+.tt-dropzone-empty strong {
+  color: var(--tt-text, #202b30);
+  font-weight: 600;
+}
+
+.tt-dropzone-empty small {
+  color: var(--tt-muted, #61717a);
+  font-size: 0.7rem;
+}
+
+.tt-dropzone-preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+}
+
+.tt-dropzone-preview img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 4px;
+  border: 1px solid var(--tt-border, #d3dce1);
+  background: var(--tt-surface, #fff);
+  flex: 0 0 44px;
+}
+
+.tt-dropzone-meta {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.tt-dropzone-meta strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--tt-text, #202b30);
+}
+
+.tt-dropzone-meta small {
+  color: var(--tt-muted, #61717a);
+  font-size: 0.72rem;
+}
+
+.tt-dropzone-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}

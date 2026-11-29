@@ -1,11 +1,11 @@
 import React, { useId } from "react";
-import { fmt } from "../../components/Common";
+import InfoTooltip from "../../components/InfoTooltip";
+import ImageDropzone from "../../components/ImageDropzone";
 
 export default function InferenceImageFields({ comparison }) {
   const {
     compareFile,
     setCompareFile,
-    comparePreviewUrl,
     expectedLabel,
     setExpectedLabel,
     setCompareResult,
@@ -15,9 +15,7 @@ export default function InferenceImageFields({ comparison }) {
     useLabelSelect,
   } = comparison;
   const compareFileId = useId();
-  const compareFileHelpId = useId();
   const expectedLabelId = useId();
-  const expectedLabelHelpId = useId();
   const expectedDatalistId = useId();
   return (
     <div className="grid two">
@@ -26,51 +24,40 @@ export default function InferenceImageFields({ comparison }) {
           Image file
           <span className="required-indicator" aria-hidden="true">
             *
-          </span>
+          </span>{" "}
+          <InfoTooltip label="About image file">
+            PNG or JPEG · at most 5 MB / 16 megapixels · preprocessed using each
+            run’s recorded dataset transform
+          </InfoTooltip>
         </label>
-        <input
+        <ImageDropzone
           id={compareFileId}
           name="file"
-          type="file"
-          accept="image/png,image/jpeg"
-          aria-describedby={compareFileHelpId}
-          onChange={(e) => {
-            setCompareFile(e.target.files[0] || null);
+          file={compareFile}
+          required
+          onFileChange={(nextFile) => {
+            setCompareFile(nextFile);
             setCompareResult(null);
             setCompareError("");
           }}
-          required
         />
-        <small id={compareFileHelpId}>
-          PNG or JPEG · at most 5 MB / 16 megapixels · preprocessed using each
-          run’s recorded dataset transform
-        </small>
-        {compareFile && comparePreviewUrl && (
-          <div className="upload-preview">
-            <img
-              src={comparePreviewUrl}
-              alt={`Uploaded preview: ${compareFile.name}`}
-            />
-            <div>
-              <strong>{compareFile.name}</strong>
-              <small>{fmt(compareFile.size / 1024, 1)} KB</small>
-            </div>
-          </div>
-        )}
       </div>
 
       <div className="field">
         <label htmlFor={expectedLabelId}>
           {isDigitDataset
             ? "Correct digit (optional)"
-            : "Correct class label (optional)"}
+            : "Correct class label (optional)"}{" "}
+          <InfoTooltip label="About expected label">
+            Provide the true label to check whether each checkpoint got this
+            image right.
+          </InfoTooltip>
         </label>
         {useLabelSelect ? (
           <select
             id={expectedLabelId}
             name="expected_label"
             value={expectedLabel}
-            aria-describedby={expectedLabelHelpId}
             onChange={(e) => {
               setExpectedLabel(e.target.value);
               setCompareResult(null);
@@ -103,7 +90,6 @@ export default function InferenceImageFields({ comparison }) {
               autoCorrect="off"
               autoCapitalize="none"
               spellCheck={false}
-              aria-describedby={expectedLabelHelpId}
               onChange={(e) => {
                 setExpectedLabel(e.target.value);
                 setCompareResult(null);
@@ -117,10 +103,6 @@ export default function InferenceImageFields({ comparison }) {
             </datalist>
           </>
         )}
-        <small id={expectedLabelHelpId}>
-          Provide the true label to check whether each checkpoint got this image
-          right.
-        </small>
       </div>
     </div>
   );

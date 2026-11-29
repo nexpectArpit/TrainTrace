@@ -8,7 +8,6 @@ import {
   Select,
   Panel,
   Json,
-  RequiredFieldLegend,
 } from "../components/Common";
 export default function Decisions({ workspace }) {
   const {
@@ -56,6 +55,7 @@ export default function Decisions({ workspace }) {
   return (
     <Panel
       title="Record a human decision"
+      info="Choose a completed candidate using validation evidence. The final test partition stays sealed until a candidate is selected. Every decision preserves its evidence snapshot and reasoning."
       action={
         run?.decisions?.length > 0 && expId ? (
           <div className="actions">
@@ -65,11 +65,6 @@ export default function Decisions({ workspace }) {
         ) : null
       }
     >
-      <p>
-        Choose a completed candidate using validation evidence. The final test
-        partition stays sealed until a candidate is selected. Every decision
-        preserves its evidence snapshot and reasoning.
-      </p>
       {run && (
         <section
           className="decision-candidate-summary"
@@ -131,28 +126,25 @@ export default function Decisions({ workspace }) {
             });
           }}
         >
-          <RequiredFieldLegend />
-          <Select
-            label="Decision status"
-            value={decision.status}
-            onChange={(v) => setDecision({ ...decision, status: v })}
-            required
-          >
-            {[
-              "CANDIDATE",
-              "ACCEPTED",
-              "REJECTED",
-              "SUPERSEDED",
-              "SELECTED",
-            ].map((s) => (
-              <option key={s}>{s}</option>
-            ))}
-          </Select>
-          <p className="decision-status-help">
-            Candidate keeps the run under review. Select a candidate only after
-            comparing validation evidence; that choice enables the
-            investigation’s one final holdout evaluation.
-          </p>
+          <div className="decision-status-row">
+            <Select
+              label="Decision status"
+              info="Candidate keeps the run under review. Select a candidate only after comparing validation evidence; that choice enables the investigation’s one final holdout evaluation."
+              value={decision.status}
+              onChange={(v) => setDecision({ ...decision, status: v })}
+              required
+            >
+              {[
+                "CANDIDATE",
+                "ACCEPTED",
+                "REJECTED",
+                "SUPERSEDED",
+                "SELECTED",
+              ].map((s) => (
+                <option key={s}>{s}</option>
+              ))}
+            </Select>
+          </div>
           <Field
             type="textarea"
             label="Decision rationale"
@@ -172,10 +164,6 @@ export default function Decisions({ workspace }) {
                 ? `(${missingReasoning.length} to complete)`
                 : "(complete)"}
             </summary>
-            <p>
-              These fields preserve why this approach was chosen or rejected.
-              Complete them before saving the decision.
-            </p>
             <div className="grid two">
               {[
                 [
@@ -222,27 +210,29 @@ export default function Decisions({ workspace }) {
               placeholder="What should be tried next?"
             />
           </details>
-          {missingReasoning.length > 0 && (
-            <p className="decision-required-note" role="status">
-              Complete the reasoning details before saving.
-            </p>
-          )}
-          <button
-            className="primary"
-            disabled={
-              busy ||
-              !online ||
-              run?.status !== "COMPLETED" ||
-              !run?.validation ||
-              !!reservedFinalRunId ||
-              (run?.final_evaluation_status &&
-                run.final_evaluation_status !== "NOT_STARTED") ||
-              !String(decision.rationale || "").trim() ||
-              missingReasoning.length > 0
-            }
-          >
-            Save decision and evidence
-          </button>
+          <div className="decision-form-actions">
+            <button
+              className="primary"
+              disabled={
+                busy ||
+                !online ||
+                run?.status !== "COMPLETED" ||
+                !run?.validation ||
+                !!reservedFinalRunId ||
+                (run?.final_evaluation_status &&
+                  run.final_evaluation_status !== "NOT_STARTED") ||
+                !String(decision.rationale || "").trim() ||
+                missingReasoning.length > 0
+              }
+            >
+              Save decision and evidence
+            </button>
+            {missingReasoning.length > 0 && (
+              <span className="decision-required-note" role="status">
+                Complete the reasoning details before saving.
+              </span>
+            )}
+          </div>
         </form>
       ) : (
         <div className="empty" role="status">

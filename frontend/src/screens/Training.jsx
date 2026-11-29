@@ -1,7 +1,8 @@
 import RunExecutionPanel from "../features/training/RunExecutionPanel";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import RunList from "../components/RunList";
 import RunConfigurationForm from "../components/RunConfigurationForm";
+import SlideOverDrawer from "../components/SlideOverDrawer";
 import {
   activeStates,
   DEFAULT_ARCHITECTURE_CONFIG,
@@ -11,6 +12,12 @@ import {
 export default function Training({ workspace }) {
   const { setRunId, runs, setNotice, setup, setSetup, run, executionStatus } =
     workspace;
+  const [configOpen, setConfigOpen] = useState(
+    () => runs.length === 0 || !!setup.predecessor_run_id,
+  );
+  useEffect(() => {
+    if (setup.predecessor_run_id) setConfigOpen(true);
+  }, [setup.predecessor_run_id]);
   const runInProgress = activeStates.includes(executionStatus);
   useEffect(() => {
     const config = run?.config;
@@ -61,9 +68,21 @@ export default function Training({ workspace }) {
           workspace.setCompare([item.id]);
           workspace.setTab("Compare");
         }}
+        onNewRun={() => setConfigOpen(true)}
       />
-      <RunConfigurationForm workspace={workspace} />
       <RunExecutionPanel workspace={workspace} />
+      <SlideOverDrawer
+        open={configOpen}
+        onClose={() => setConfigOpen(false)}
+        title="Configure a training run"
+        subtitle="Training and validation data are used during iteration; the final test split stays sealed."
+        wide
+      >
+        <RunConfigurationForm
+          workspace={workspace}
+          onQueued={() => setConfigOpen(false)}
+        />
+      </SlideOverDrawer>
     </div>
   );
 }

@@ -1,0 +1,114 @@
+.tt-drawer-root {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.tt-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 26, 0.52);
+  backdrop-filter: blur(2px);
+}
+
+.tt-drawer-panel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  width: min(620px, 100vw);
+  height: 100dvh;
+  border-left: 1px solid var(--tt-border, #cfd7db);
+  background: var(--tt-surface, #ffffff);
+  color: var(--tt-text, #202b30);
+  box-shadow: -12px 0 36px rgba(0, 0, 0, 0.22);
+}
+
+.tt-drawer-panel--wide {
+  width: min(720px, 100vw);
+}
+
+.app-shell.theme-dark .tt-drawer-panel {
+  border-left-color: #26323d;
+  background: #131a20;
+  color: #e6edf0;
+}
+
+.tt-drawer-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0 !important;
+  padding: 16px 20px 14px !important;
+  border-bottom: 1px solid var(--tt-border, #dce2e5);
+}
+
+.app-shell.theme-dark .tt-drawer-header {
+  border-bottom-color: #2f3b41;
+}
+
+.tt-drawer-header h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+
+.tt-drawer-header p {
+  margin: 4px 0 0;
+  color: var(--tt-muted, #61717a);
+  font-size: 0.78rem;
+}
+
+.tt-drawer-close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-height: 30px !important;
+  padding: 0 !important;
+  border: 1px solid var(--tt-border, #cdd7dc);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+.tt-drawer-body {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  margin: 0 !important;
+  padding: 12px 20px 24px !important;
+}
+
+.tt-drawer-body > form,
+.tt-drawer-body > div {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
+.tt-drawer-body .run-preset-bar {
+  margin: 0 0 14px;
+}
+
+.tt-drawer-body .architecture-controls {
+  margin: 4px 0 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--tt-border, #26323d);
+}
+
+.tt-drawer-body .grid,
+.tt-drawer-body .grid > *,
+.tt-drawer-body .field {
+  min-width: 0;
+}
+
+.tt-drawer-body .grid.four {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}

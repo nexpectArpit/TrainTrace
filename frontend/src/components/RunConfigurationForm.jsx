@@ -1,13 +1,12 @@
 import RunSetupFields from "../features/training/RunSetupFields";
 import React from "react";
 import { request } from "../services/api";
-import InfoTooltip from "./InfoTooltip";
 import ExecutionTargetSelector from "../features/training/ExecutionTargetSelector";
-import { activeStates, Panel, RequiredFieldLegend } from "./Common";
+import { activeStates } from "./Common";
 
 import { validateRunConfiguration } from "../features/training/runFormSchema";
 
-export default function RunConfigurationForm({ workspace }) {
+export default function RunConfigurationForm({ workspace, onQueued }) {
   const {
     expId,
     setRunId,
@@ -56,90 +55,68 @@ export default function RunConfigurationForm({ workspace }) {
             ? "The training worker is offline. Restart the backend to bring it online."
             : "";
   return (
-    <details
-      className="run-config-disclosure"
-      key={run ? "inspect" : "create"}
-      defaultOpen={!run}
+    <form
+      className="training-form"
+      onSubmit={(e) => {
+        e.preventDefault();
+        act(async () => {
+          await request("/runs/launch", "POST", {
+            ...setup,
+            experiment_id: expId,
+          });
+          setRunId(setup.run_id);
+          setNotice("Run queued. Live state appears below.");
+          onQueued?.();
+        });
+      }}
     >
-      <summary>Configure a new approach</summary>
-      <Panel
-        title={
-          <span>
-            Configure an approach
-            <InfoTooltip label="About training runs">
-              Configure a reproducible run using a supported dataset. Training
-              and validation data are used during iteration; the official test
-              split stays sealed until a candidate is selected. Runs are queued
-              and processed sequentially.
-            </InfoTooltip>
-          </span>
-        }
+      <fieldset
+        className="training-config-fields"
+        disabled={configurationLocked}
       >
-        <form
-          className="training-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            act(async () => {
-              await request("/runs/launch", "POST", {
-                ...setup,
-                experiment_id: expId,
-              });
-              setRunId(setup.run_id);
-              setNotice("Run queued. Live state appears below.");
-            });
-          }}
+        <RunSetupFields
+          setup={setup}
+          setSetup={setSetup}
+          runs={runs}
+          advancedInvalid={advancedInvalid}
+        />
+        <ExecutionTargetSelector
+          setup={setup}
+          setSetup={setSetup}
+          info={info}
+          cloudStatus={cloudStatus}
+          setCloudStatus={setCloudStatus}
+        />
+        <button
+          className="primary"
+          disabled={
+            configurationLocked || !!queueDisabledReason || !trainingConfigValid
+          }
         >
-          <fieldset
-            className="training-config-fields"
-            disabled={configurationLocked}
-          >
-            <RunSetupFields
-              setup={setup}
-              setSetup={setSetup}
-              runs={runs}
-              advancedInvalid={advancedInvalid}
-            />
-            <ExecutionTargetSelector
-              setup={setup}
-              setSetup={setSetup}
-              info={info}
-              cloudStatus={cloudStatus}
-              setCloudStatus={setCloudStatus}
-            />
-            <button
-              className="primary"
-              disabled={
-                configurationLocked ||
-                !!queueDisabledReason ||
-                !trainingConfigValid
-              }
-            >
-              {busy
-                ? "Working..."
-                : setup.execution_target === "kaggle"
-                  ? "Launch on Kaggle Cloud GPU"
-                  : "Queue training run"}
-            </button>
-          </fieldset>
-          {runInProgress && (
-            <p className="queue-disabled-reason" role="status">
-              Configuration is locked while run {run?.id || setup.run_id} is{" "}
-              {String(executionStatus).toLowerCase()}. It will be editable again
-              when this run finishes.
-            </p>
-          )}
-          {queueDisabledReason ? (
-            <p className="queue-disabled-reason" role="status">
-              {queueDisabledReason}
-            </p>
-          ) : !trainingConfigValid ? (
-            <p className="queue-disabled-reason" role="status">
-              Fix {invalidFields.join(", ") || "the required configuration"}{" "}
-              before queuing.
-            </p>
-          ) : null}
-        </form>
-      </Panel>
-    </details>
+          {busy
+            ? "Working..."
+            : setup.execution_target === "kaggle"
+              ? "Launch on Kaggle Cloud GPU"
+              : "Queue training run"}
+        </button>
+      </fieldset>
+      {runInProgress && (
+        <p className="queue-disabled-reason" role="status">
+          Configuration is locked while run {run?.id || setup.run_id} is{" "}
+          {String(executionStatus).toLowerCase()}. It will be editable again
+          when this run finishes.
+        </p>
+      )}
+      {queueDisabledReason ? (
+        <p className="queue-disabled-reason" role="status">
+          {queueDisabledReason}
+        </p>
+      ) : !trainingConfigValid ? (
+        <p className="queue-disabled-reason" role="status">
+          Fix {invalidFields.join(", ") || "the required configuration"} before
+          queuing.
+        </p>
+      ) : null}
+    </form>
   );
 }

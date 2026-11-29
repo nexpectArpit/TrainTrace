@@ -6,7 +6,7 @@ import useCheckpointComparison, {
 } from "../features/inference/useCheckpointComparison";
 import ServingInference from "../features/inference/ServingInference";
 import CheckpointComparisonResults from "../features/inference/CheckpointComparisonResults";
-import { Panel, RequiredFieldLegend } from "../components/Common";
+import { Panel } from "../components/Common";
 
 const ARCH_LABELS = {
   custom_cnn: "Custom CNN",
@@ -44,15 +44,8 @@ export default function Inference({
         <Panel
           title="Compare completed run checkpoints"
           headingId={compareHeadingId}
+          info={`Run one uploaded image across up to ${MAX_COMPARE_RUNS} completed runs side by side using each run’s SHA-256 verified best checkpoint. One image reports prediction, confidence, and optional label match — not a dataset accuracy rate. Final-test selection rules and sealed test sets are unchanged.`}
         >
-          <p>
-            Run one uploaded image across up to {MAX_COMPARE_RUNS} completed
-            runs side by side using each run’s SHA-256 verified best checkpoint.
-            One image reports prediction, confidence, and optional label match —
-            not a dataset accuracy rate. Final-test selection rules and sealed
-            test sets are unchanged.
-          </p>
-
           {candidatesError && (
             <div className="error" role="alert">
               {candidatesError}
@@ -63,8 +56,6 @@ export default function Inference({
             aria-labelledby={compareHeadingId}
             onSubmit={handleCompareSubmit}
           >
-            <RequiredFieldLegend />
-
             <CheckpointPicker
               comparison={comparison}
               architectureLabels={ARCH_LABELS}

@@ -1,69 +1,47 @@
 import { useEffect } from "react";
 
-const cardSelector = [
-  ".tt-chapter",
-  ".tt-problem-grid article",
-  ".tt-capability-grid article",
-  ".tt-feature-content article",
-  ".tt-feature-menu button",
-  ".tt-stage-tabs button",
-].join(", ");
+const REVEAL_SELECTOR = ".tt-reveal, .tt-capability-card, .tt-stage-tab";
 
 export default function useLandingMotion() {
   useEffect(() => {
+    const root = document.querySelector(".tt-landing");
+    if (!root) return undefined;
+
+    const targets = Array.from(root.querySelectorAll(REVEAL_SELECTOR));
+    if (!targets.length) return undefined;
+
     if (
       !window.IntersectionObserver ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
-      document
-        .querySelectorAll(".tt-landing .tt-reveal, .tt-landing .tt-card-enter")
-        .forEach((node) =>
-          node.classList.add("tt-revealed", "tt-card-visible"),
-        );
-      return;
+      targets.forEach((el) => el.classList.add("is-visible"));
+      return undefined;
     }
 
-    const root = document.querySelector(".tt-landing");
-    if (!root) return;
-    const cards = new Set();
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            entry.target.classList.add("tt-card-visible");
+            entry.target.classList.add("is-visible");
             observer.unobserve(entry.target);
           }
         }
       },
-      { threshold: 0.08, rootMargin: "0px 0px -24px 0px" },
+      { threshold: 0.04, rootMargin: "0px 0px -16px 0px" },
     );
 
-    const registerCards = () => {
-      root.querySelectorAll(cardSelector).forEach((card, index) => {
-        if (cards.has(card)) return;
-        cards.add(card);
-        card.classList.add("tt-card-enter");
-        card.style.setProperty("--tt-card-delay", `${(index % 3) * 65}ms`);
-        observer.observe(card);
-      });
-    };
-    registerCards();
-    const fallbackTimer = setTimeout(() => {
-      root
-        .querySelectorAll(".tt-card-enter")
-        .forEach((c) => c.classList.add("tt-card-visible"));
+    targets.forEach((el, index) => {
+      el.style.setProperty("--tt-stagger", `${(index % 4) * 45}ms`);
+      observer.observe(el);
+    });
+
+    const fallback = window.setTimeout(() => {
+      targets.forEach((el) => el.classList.add("is-visible"));
     }, 450);
-    const mutations = new MutationObserver(registerCards);
-    mutations.observe(root, { childList: true, subtree: true });
 
     return () => {
-      clearTimeout(fallbackTimer);
-      mutations.disconnect();
+      window.clearTimeout(fallback);
       observer.disconnect();
-      cards.forEach((card) => {
-        card.classList.remove("tt-card-enter", "tt-card-visible");
-        card.style.removeProperty("--tt-card-delay");
-      });
     };
   }, []);
 }

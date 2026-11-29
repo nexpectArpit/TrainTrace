@@ -55,3 +55,22 @@
 .search-advanced-filters > p {
   color: var(--tt-muted);
 }
+.global-search-results {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--tt-border);
+  display: grid;
+  gap: 8px;
+}
+.global-search-results h2 {
+  margin: 0 0 4px;
+}
+.global-search-results h3 {
+  margin: 10px 0 2px;
+  font-size: 0.84rem;
+  color: var(--tt-muted);
+}
+.app-shell input[type="file"] {
+  min-height: 36px;
+  padding: 5px 10px;
+}

@@ -6,10 +6,40 @@ import {
   evidenceText,
   Field,
   Panel,
-  RequiredFieldLegend,
   TagsField,
 } from "../components/Common";
 import InvestigationTimeline from "../components/InvestigationTimeline";
+import SlideOverDrawer from "../components/SlideOverDrawer";
+
+const INVESTIGATION_TEMPLATES = [
+  {
+    label: "Architecture comparison",
+    name: "Architecture benchmark",
+    objective:
+      "Compare baseline CNN against ResNet-18 and EfficientNet-B0 under identical preprocessing.",
+    hypothesis:
+      "Compound-scaled EfficientNet-B0 will achieve higher validation accuracy with fewer epochs.",
+    tags: { focus: "architecture" },
+  },
+  {
+    label: "Optimizer & LR sweep",
+    name: "Optimizer and learning rate study",
+    objective:
+      "Evaluate AdamW vs. SGD convergence stability and validation accuracy.",
+    hypothesis:
+      "AdamW with cosine annealing will converge faster and generalize better.",
+    tags: { focus: "optimization" },
+  },
+  {
+    label: "Transfer learning",
+    name: "ImageNet pretrained fine-tuning",
+    objective:
+      "Measure accuracy and epoch speed gain from ImageNet initialization vs. random init.",
+    hypothesis:
+      "Pretrained initialization will reach >95% validation accuracy in fewer epochs.",
+    tags: { focus: "pretrained" },
+  },
+];
 
 const editLabels = {
   name: "Investigation name",
@@ -46,6 +76,10 @@ export default function Investigations({ workspace }) {
   );
   const completedRuns = runs.filter((run) => run.status === "COMPLETED").length;
   const activeRun = runs.find((run) => activeStates.includes(run.status));
+  const bestValidation = runs.reduce((best, run) => {
+    const val = Number(run.best_val_accuracy);
+    return Number.isFinite(val) && (best === null || val > best) ? val : best;
+  }, null);
   const createMissingFields = [
     ["name", "name"],
     ["objective", "objective"],
@@ -71,6 +105,7 @@ export default function Investigations({ workspace }) {
       });
     });
   };
+  const [createOpen, setCreateOpen] = React.useState(false);
   const editMissingFields = editExp
     ? ["name", "objective", "hypothesis"].filter(
         (key) => !String(editExp[key] ?? "").trim(),
@@ -80,97 +115,28 @@ export default function Investigations({ workspace }) {
   return (
     <div className="investigations-page">
       <div className="investigation-columns">
-        <details className="investigation-create-disclosure">
-          <summary>＋ New investigation</summary>
-          <Panel title="Define an investigation">
-            <p className="panel-intro">
-              Write down what you want to learn before you compare approaches.
-              You can add a conclusion after reviewing the evidence.
-            </p>
-            <form
-              className="investigation-form"
-              onSubmit={(e) => {
-                e.preventDefault();
-                act(async () => {
-                  const id = "exp_" + crypto.randomUUID().replaceAll("-", "");
-                  await request("/experiments/", "POST", {
-                    id,
-                    ...newExp,
-                    target_accuracy: null,
-                    target_latency_ms: null,
-                    conclusion: undefined,
-                    archived: undefined,
-                  });
-                  switchExperiment(id);
-                  setNewExp(emptyExperiment);
-                  setTab("Training");
-                  setNotice(
-                    "Investigation created. Configure your first approach.",
-                  );
-                });
-              }}
+        <Panel
+          title="Saved investigations"
+          action={
+            <button
+              type="button"
+              className="primary"
+              onClick={() => setCreateOpen(true)}
             >
-              <RequiredFieldLegend />
-              <div className="grid two">
-                <Field
-                  label="Investigation name"
-                  value={newExp.name}
-                  onChange={(v) => setNewExp({ ...newExp, name: v })}
-                  placeholder="e.g. Improve CIFAR-100 validation accuracy"
-                  required
-                />
-                <TagsField
-                  value={newExp.tags}
-                  onChange={(tags) => setNewExp({ ...newExp, tags })}
-                />
-              </div>
-              <div className="grid two">
-                <Field
-                  label="Objective"
-                  type="textarea"
-                  value={newExp.objective}
-                  onChange={(v) => setNewExp({ ...newExp, objective: v })}
-                  placeholder="What problem are you trying to solve?"
-                  required
-                />
-                <Field
-                  label="Hypothesis"
-                  type="textarea"
-                  value={newExp.hypothesis}
-                  onChange={(v) => setNewExp({ ...newExp, hypothesis: v })}
-                  placeholder="What do you expect to happen, and why?"
-                  required
-                />
-              </div>
-              <div className="form-footer">
-                {hasStartedCreate && createMissingFields.length > 0 && (
-                  <span role="status" aria-live="polite">
-                    Still required: {createMissingFields.join(", ")}.
-                  </span>
-                )}
-                <button
-                  className="primary create-investigation"
-                  disabled={busy || !online || createMissingFields.length > 0}
-                >
-                  <span aria-hidden="true">＋</span> Create investigation
-                </button>
-              </div>
-            </form>
-          </Panel>
-        </details>
-
-        <Panel title="Saved investigations">
-          <p className="panel-intro">
-            Search by name or ID, then open a record to continue its work.
-          </p>
+              + New investigation
+            </button>
+          }
+        >
           <div className="investigation-search-row">
-            <Field
-              label="Search investigations"
-              value={query}
-              onChange={setQuery}
-              type="search"
-              placeholder="Search name or ID"
-            />
+            <div className="field">
+              <input
+                type="search"
+                aria-label="Search investigations"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search by name or ID..."
+              />
+            </div>
             <span className="result-count" aria-live="polite">
               {filteredExperiments.length} shown
             </span>
@@ -183,7 +149,9 @@ export default function Investigations({ workspace }) {
                 aria-label="Saved investigations"
               >
                 <table className="investigation-records-table">
-                  <caption>Saved investigation records</caption>
+                  <caption className="visually-hidden">
+                    Saved investigation records
+                  </caption>
                   <thead>
                     <tr>
                       <th scope="col">Investigation</th>
@@ -218,7 +186,7 @@ export default function Investigations({ workspace }) {
                             }
                             onClick={() => openInvestigation(item)}
                           >
-                            {item.id === expId ? "Open" : "Resume"}
+                            {item.id === expId ? "Viewing" : "Resume"}
                           </button>
                         </td>
                       </tr>
@@ -244,6 +212,111 @@ export default function Investigations({ workspace }) {
           )}
         </Panel>
       </div>
+
+      <SlideOverDrawer
+        open={createOpen}
+        onClose={() => setCreateOpen(false)}
+        title="Define an investigation"
+        subtitle="Write down what you want to learn before comparing approaches."
+      >
+        <form
+          className="investigation-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            act(async () => {
+              const id = "exp_" + crypto.randomUUID().replaceAll("-", "");
+              await request("/experiments/", "POST", {
+                id,
+                ...newExp,
+                target_accuracy: null,
+                target_latency_ms: null,
+                conclusion: undefined,
+                archived: undefined,
+              });
+              switchExperiment(id);
+              setNewExp(emptyExperiment);
+              setCreateOpen(false);
+              setTab("Training");
+              setNotice(
+                "Investigation created. Configure your first approach.",
+              );
+            });
+          }}
+        >
+          <div
+            className="run-preset-bar"
+            role="group"
+            aria-label="Investigation templates"
+          >
+            <span className="run-preset-label">Templates:</span>
+            {INVESTIGATION_TEMPLATES.map((tpl) => {
+              const isActive = newExp.name === tpl.name;
+              return (
+                <button
+                  key={tpl.label}
+                  type="button"
+                  className={`run-preset-chip${isActive ? " is-active" : ""}`}
+                  onClick={() =>
+                    setNewExp({
+                      ...emptyExperiment,
+                      name: tpl.name,
+                      objective: tpl.objective,
+                      hypothesis: tpl.hypothesis,
+                      tags: tpl.tags,
+                    })
+                  }
+                >
+                  {tpl.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="grid two">
+            <Field
+              label="Investigation name"
+              value={newExp.name}
+              onChange={(v) => setNewExp({ ...newExp, name: v })}
+              placeholder="e.g. Improve CIFAR-100 val accuracy"
+              required
+            />
+            <TagsField
+              value={newExp.tags}
+              onChange={(tags) => setNewExp({ ...newExp, tags })}
+            />
+          </div>
+          <div className="grid two">
+            <Field
+              label="Objective"
+              type="textarea"
+              value={newExp.objective}
+              onChange={(v) => setNewExp({ ...newExp, objective: v })}
+              placeholder="What problem are you trying to solve?"
+              required
+            />
+            <Field
+              label="Hypothesis"
+              type="textarea"
+              value={newExp.hypothesis}
+              onChange={(v) => setNewExp({ ...newExp, hypothesis: v })}
+              placeholder="What do you expect to happen, and why?"
+              required
+            />
+          </div>
+          <div className="form-footer">
+            {hasStartedCreate && createMissingFields.length > 0 && (
+              <span role="status" aria-live="polite">
+                Still required: {createMissingFields.join(", ")}.
+              </span>
+            )}
+            <button
+              className="primary create-investigation"
+              disabled={busy || !online || createMissingFields.length > 0}
+            >
+              Create investigation
+            </button>
+          </div>
+        </form>
+      </SlideOverDrawer>
 
       {experiment && (
         <section
@@ -279,7 +352,6 @@ export default function Investigations({ workspace }) {
                 });
               }}
             >
-              <RequiredFieldLegend />
               {Object.keys(editLabels).map((key) => (
                 <Field
                   key={key}
@@ -354,6 +426,12 @@ export default function Investigations({ workspace }) {
                       <strong>{completedRuns}</strong>
                       <span>completed</span>
                     </div>
+                    {bestValidation !== null && (
+                      <div>
+                        <strong>{bestValidation.toFixed(1)}%</strong>
+                        <span>best val</span>
+                      </div>
+                    )}
                   </div>
                   <button
                     className="primary configure-approach"

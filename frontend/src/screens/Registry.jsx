@@ -2,13 +2,13 @@ import React from "react";
 import { formatTime } from "../components/Common";
 import { request } from "../services/api";
 import Inference from "./Inference";
+import SlideOverDrawer from "../components/SlideOverDrawer";
 import {
   fmt,
   Badge,
   Field,
   Panel,
   Json,
-  RequiredFieldLegend,
   TagsField,
 } from "../components/Common";
 
@@ -64,21 +64,27 @@ export default function Registry({ workspace }) {
                     ? "Semantic version: use three numbers, such as v1.0.0 or 1.0.0."
                     : "";
   const lineageRuns = lineage?.investigation_history || [];
+  const [registerOpen, setRegisterOpen] = React.useState(false);
   const orderedModels = [...visibleModels].sort(
     (a, b) => Number(b.id === activeModel) - Number(a.id === activeModel),
   );
   return (
     <>
-      <Panel title="Registered model versions">
-        <p className="panel-intro">
-          Each row is an immutable release. Activate a verified version before
-          using the serving panel below.
-        </p>
+      <Panel
+        title="Registered model versions"
+        info="Each row is an immutable release. Activate a verified version before using the serving panel below."
+        action={
+          <button
+            type="button"
+            className="primary"
+            onClick={() => setRegisterOpen(true)}
+          >
+            + Register release
+          </button>
+        }
+      >
         {orderedModels.length ? (
           <>
-            <p className="table-scroll-hint">
-              Scroll horizontally for release evidence and actions →
-            </p>
             <div
               className="table-wrap table-scroll"
               role="region"
@@ -86,7 +92,9 @@ export default function Registry({ workspace }) {
               tabIndex={0}
             >
               <table className="registry-model-table">
-                <caption>Registered models and release status</caption>
+                <caption className="visually-hidden">
+                  Registered models and release status
+                </caption>
                 <thead>
                   <tr>
                     <th scope="col">Model release</th>
@@ -193,80 +201,78 @@ export default function Registry({ workspace }) {
           </div>
         )}
       </Panel>
-      <details className="model-registration-disclosure">
-        <summary>Register a selected candidate as a release</summary>
-        <Panel title="Register selected candidate">
-          <p>
-            Registration freezes the evaluated weights, decision and
-            investigation history. Names and semantic versions are immutable.
-            Activation for inference is a separate step.
-          </p>
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              act(async () => {
-                const result = await request("/registry/register", "POST", {
-                  ...release,
-                  run_id: run.id,
-                });
-                setNotice(
-                  `Registered ${result.model.name}:${result.model.version}`,
-                );
-                setLineageId(result.model.id);
-                setLineage(
-                  await request(`/registry/${result.model.id}/lineage`),
-                );
+      <SlideOverDrawer
+        open={registerOpen}
+        onClose={() => setRegisterOpen(false)}
+        title="Register model release"
+        subtitle="Freeze the selected candidate's weights, decision, and investigation history."
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            act(async () => {
+              const result = await request("/registry/register", "POST", {
+                ...release,
+                run_id: run.id,
               });
-            }}
-          >
-            <RequiredFieldLegend />
-            <div className="grid two">
-              <Field
-                label="Release name"
-                info="Use 1–80 letters, numbers, hyphens or underscores. Start with a letter or number; spaces are not allowed. Example: cifar10-demo3."
-                pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,79}"
-                placeholder="e.g. cifar10-demo3"
-                title="Use letters, numbers, hyphens or underscores without spaces (maximum 80 characters)."
-                value={release.name}
-                onChange={(v) => setRelease({ ...release, name: v })}
-                required
-              />
-              <Field
-                label="Semantic version"
-                info="Use three dot-separated nonnegative numbers, optionally prefixed with v. Example: v1.0.0."
-                value={release.version}
-                onChange={(v) => setRelease({ ...release, version: v })}
-                placeholder="e.g. 1.0.0"
-                pattern="v?(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)"
-                title="Use a semantic version such as v1.0.0 or 1.0.0."
-                required
-              />
-            </div>
-            <TagsField
-              value={release.tags}
-              onChange={(tags) => setRelease({ ...release, tags })}
+              setNotice(
+                `Registered ${result.model.name}:${result.model.version}`,
+              );
+              setLineageId(result.model.id);
+              setLineage(await request(`/registry/${result.model.id}/lineage`));
+              setRegisterOpen(false);
+            });
+          }}
+        >
+          <div className="grid two">
+            <Field
+              label="Release name"
+              info="Use 1–80 letters, numbers, hyphens or underscores. Start with a letter or number; spaces are not allowed. Example: cifar10-demo3."
+              pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,79}"
+              placeholder="e.g. cifar10-demo3"
+              title="Use letters, numbers, hyphens or underscores without spaces (maximum 80 characters)."
+              value={release.name}
+              onChange={(v) => setRelease({ ...release, name: v })}
+              required
             />
-            <button
-              className="primary"
-              disabled={busy || !!registerDisabledReason}
-            >
-              {busy ? "Registering…" : "Register selected candidate"}
-            </button>
-            {registerDisabledReason && (
-              <p className="queue-disabled-reason" role="status">
-                {registerDisabledReason}
-              </p>
-            )}
-          </form>
-        </Panel>
-      </details>
+            <Field
+              label="Semantic version"
+              info="Use three dot-separated nonnegative numbers, optionally prefixed with v. Example: v1.0.0."
+              value={release.version}
+              onChange={(v) => setRelease({ ...release, version: v })}
+              placeholder="e.g. 1.0.0"
+              pattern="v?(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)"
+              title="Use a semantic version such as v1.0.0 or 1.0.0."
+              required
+            />
+          </div>
+          <TagsField
+            value={release.tags}
+            onChange={(tags) => setRelease({ ...release, tags })}
+          />
+          <button
+            className="primary"
+            disabled={busy || !!registerDisabledReason}
+          >
+            {busy ? "Registering…" : "Register release"}
+          </button>
+          {registerDisabledReason && (
+            <p className="queue-disabled-reason" role="status">
+              {registerDisabledReason}
+            </p>
+          )}
+        </form>
+      </SlideOverDrawer>
       {lineage && (
-        <Panel title={`Frozen lineage · ${lineageId}`}>
-          <p>
-            {lineage.verified
+        <Panel
+          title={`Frozen lineage · ${lineageId}`}
+          info={
+            lineage.verified
               ? "Provenance snapshot recorded at registration. Inspect evidence and missing fields below."
-              : lineage.reason}
-          </p>
+              : undefined
+          }
+        >
+          {!lineage.verified && <p>{lineage.reason}</p>}
           {lineage.verified && (
             <>
               <p>

@@ -80,7 +80,8 @@ export default function AdvancedRunSettings({
         <div className="predecessor-context">
           <strong>Recorded predecessor limitation</strong>
           <p>
-            {predecessorRun.latest_decision.limitations ||
+            {predecessorRun.latest_decision?.limitations ||
+              predecessorRun.latest_decision?.details?.limitations ||
               "No limitation was recorded for this decision."}
           </p>
         </div>

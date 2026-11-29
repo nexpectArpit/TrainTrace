@@ -1,45 +1,130 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import "./landing.css";
+import Signal from "./Signal";
 import {
-  ProblemSection,
-  WorkflowShowcase,
-  CapabilitiesSection,
-  ExecutionSection,
+  WorkflowActionGrid,
+  RecentLineageTable,
+  ProvenanceFeedCard,
+  ComputeMatrixCard,
   FaqSection,
 } from "./ProductStory";
-import FeatureExplorer from "./FeatureExplorer";
-import ResearchLab from "./ResearchLab";
-import Signal from "./Signal";
 import useLandingMotion from "./useLandingMotion";
-import "./landing-premium.css";
-import "./landing-refinement.css";
 
-const chapters = [
-  [
-    "01",
-    "Ask a better question.",
-    "Start with an investigation. Give each experiment an objective, a hypothesis, and a reason to exist.",
-  ],
-  [
-    "02",
-    "Watch learning happen.",
-    "Follow batch loss, accuracy, throughput, and available system measurements as your run progresses.",
-  ],
-  [
-    "03",
-    "Compare the evidence.",
-    "Put runs beside each other. Explore their curves, inspect configurations, and understand the trade-offs.",
-  ],
-  [
-    "04",
-    "Leave a trace.",
-    "Keep your decisions connected to validation results, saved checkpoints, and the next question.",
-  ],
+const LEGAL_DOCS = {
+  privacy: {
+    title: "Privacy Policy",
+    updated: "Effective November 2026",
+    sections: [
+      {
+        heading: "1. Local-First Data Storage",
+        body: "TrainTrace runs locally on your workstation by default. Experiments, training metrics, checkpoints, evaluation artifacts, and decision logs are stored in your local SQLite database and managed filesystem directory.",
+      },
+      {
+        heading: "2. Zero Hidden Telemetry",
+        body: "TrainTrace does not collect analytics, usage tracking, or model weights from your local runs. No data leaves your machine unless you explicitly trigger an optional external integration.",
+      },
+      {
+        heading: "3. Optional Cloud Execution (BYOK)",
+        body: "If you configure Kaggle Cloud GPU execution using your own API credentials (BYOK), credentials are used solely to authenticate with Kaggle's API (kaggle==2.2.5) on your behalf and submit/poll the training kernel you requested.",
+      },
+    ],
+  },
+  terms: {
+    title: "Terms & Conditions",
+    updated: "Effective November 2026",
+    sections: [
+      {
+        heading: "1. Use of Software",
+        body: "TrainTrace is provided as an experiment-tracking and reproducibility workspace for local and user-configured compute environments. You retain full ownership of your datasets, configurations, checkpoints, and exported reports.",
+      },
+      {
+        heading: "2. Verification & Scientific Judgment",
+        body: "Replay audits (Protocol A/B), SHA-256 artifact checksums, and sealed final-evaluation workflows are engineering safeguards. You remain responsible for validating model suitability, licensing, and safety before deploying trained weights.",
+      },
+      {
+        heading: "3. Third-Party Services",
+        body: "Optional cloud GPU execution relies on third-party infrastructure (such as Kaggle) subject to that provider's own terms, quotas, and acceptable-use policies.",
+      },
+    ],
+  },
+  security: {
+    title: "Local-First Data & Security Policy",
+    updated: "Effective November 2026",
+    sections: [
+      {
+        heading: "1. Artifact Integrity",
+        body: "Saved checkpoints, dataset splits, and evaluation reports are tracked with SHA-256 digests and verified before warm-starting, audit replay, or model activation.",
+      },
+      {
+        heading: "2. Path Containment & Single-User Scope",
+        body: "Managed artifact paths are constrained to backend/storage/artifacts/runs/. TrainTrace is designed as a local single-user application and should not be exposed directly to untrusted public networks without an authenticating proxy.",
+      },
+    ],
+  },
+};
+
+const WORKSPACE_LINKS = [
+  ["/dashboard/investigations", "Investigations"],
+  ["/dashboard/runs", "Runs"],
+  ["/dashboard/compare", "Compare"],
+  ["/dashboard/decisions", "Decisions"],
+  ["/dashboard/models", "Models"],
+];
+
+const HERO_PILLS = [
+  ["CIFAR-10 / 100", "lineage"],
+  ["ResNet-18", "live-view"],
+  ["Protocol A/B", "provenance"],
+  ["SHA-256 Receipts", "provenance"],
 ];
 
 export default function Landing() {
   useLandingMotion();
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem("traintrace-landing-theme") === "light" ? "light" : "dark";
+    } catch {
+      return "dark";
+    }
+  });
   const [menuOpen, setMenuOpen] = useState(false);
+  const [legalDocKey, setLegalDocKey] = useState(null);
+  const legalDialogRef = useRef(null);
+  const legalCloseBtnRef = useRef(null);
+  const legalOpenerRef = useRef(null);
+  const menuToggleRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem("traintrace-landing-theme", theme);
+    } catch {
+      // ignore storage failures
+    }
+  }, [theme]);
+
+  useEffect(() => {
+    const dialog = legalDialogRef.current;
+    if (!dialog) return;
+    if (legalDocKey && !dialog.open) {
+      if (!legalOpenerRef.current) legalOpenerRef.current = document.activeElement;
+      dialog.showModal();
+      legalCloseBtnRef.current?.focus();
+    } else if (!legalDocKey && dialog.open) {
+      dialog.close();
+    }
+  }, [legalDocKey]);
+
+  const openLegalDoc = (key, event) => {
+    legalOpenerRef.current = event?.currentTarget ?? document.activeElement;
+    setLegalDocKey(key);
+  };
+
+  const handleDialogClose = () => {
+    setLegalDocKey(null);
+    const opener = legalOpenerRef.current;
+    legalOpenerRef.current = null;
+    if (opener && typeof opener.focus === "function" && opener.isConnected) opener.focus();
+  };
 
   const closeMenu = () => setMenuOpen(false);
   const openDashboard = (event, path = "/dashboard/investigations") => {
@@ -51,441 +136,213 @@ export default function Landing() {
   const scrollToSection = (id) => {
     closeMenu();
     document.getElementById(id)?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
       block: "start",
     });
   };
+
   useEffect(() => {
-    if (location.hash) {
-      history.replaceState(null, "", location.pathname + location.search);
-    }
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
   }, []);
+
   useEffect(() => {
     if (!menuOpen) return;
-    const closeOnEscape = (event) => {
-      if (event.key === "Escape") setMenuOpen(false);
+    const onKeyDown = (event) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuToggleRef.current?.focus();
+      }
     };
-    document.addEventListener("keydown", closeOnEscape);
-    return () => document.removeEventListener("keydown", closeOnEscape);
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
   }, [menuOpen]);
+
+  const isDark = theme === "dark";
+  const logoSrc = isDark ? "/brand/traintrace-logo-dark.png" : "/brand/traintrace-logo-light.png";
+
   return (
-    <div className="tt-landing tt-dark" id="top">
-      <nav className="tt-nav" aria-label="Main navigation">
-        <button
-          className="tt-brand-link"
-          type="button"
-          aria-label="TrainTrace home"
-          onClick={() => scrollToSection("top")}
-        >
-          <img src="/brand/traintrace-logo-dark.png" alt="TrainTrace" />
-        </button>
-        <div
-          className={`tt-nav-links${menuOpen ? " is-open" : ""}`}
-          id="tt-landing-menu"
-        >
-          <button type="button" onClick={() => scrollToSection("workflow")}>
-            Workflow
-          </button>
-          <button type="button" onClick={() => scrollToSection("live-view")}>
-            Live view
-          </button>
-          <button type="button" onClick={() => scrollToSection("features")}>
-            Features
-          </button>
-          <button type="button" onClick={() => scrollToSection("evidence")}>
-            Evidence
-          </button>
-          <button type="button" onClick={() => scrollToSection("faq")}>
-            FAQ
-          </button>
+    <div className={`tt-landing ${isDark ? "tt-dark" : "tt-light"}`} data-theme={theme} id="top">
+      <div className="tt-utility-bar">
+        <div className="tt-utility-inner">
+          <span className="tt-utility-tag">LOCAL-FIRST PYTORCH INVESTIGATION WORKBENCH</span>
+          <div className="tt-utility-right">
+            <a href="#main-content" className="tt-skip-link">Skip to main content</a>
+            <span className="tt-utility-sep" aria-hidden="true">|</span>
+            <button type="button" className="tt-theme-btn" aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"} onClick={() => setTheme(isDark ? "light" : "dark")}>
+              {isDark ? "Light mode" : "Dark mode"}
+            </button>
+          </div>
         </div>
-        <a
-          className="tt-nav-cta"
-          href="/dashboard/investigations"
-          onClick={(e) => openDashboard(e, "/dashboard/investigations")}
-        >
-          <span>Open Workspace</span>
-          <svg
-            viewBox="0 0 16 16"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-            width="12"
-            height="12"
-          >
-            <path d="M4 12L12 4M12 4H6M12 4V10" />
-          </svg>
-        </a>
-        <button
-          className="tt-menu-toggle"
-          type="button"
-          aria-expanded={menuOpen}
-          aria-controls="tt-landing-menu"
-          aria-label={menuOpen ? "Close navigation" : "Open navigation"}
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          {menuOpen ? (
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              width="20"
-              height="20"
-            >
-              <path d="M18 6L6 18M6 6l12 12" />
-            </svg>
-          ) : (
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              width="20"
-              height="20"
-            >
-              <path d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          )}
-        </button>
-      </nav>
-      <main>
-        <section className="tt-hero">
-          <div className="tt-atmosphere" aria-hidden="true">
-            <span className="tt-atmosphere-grid" />
-            <span className="tt-atmosphere-light tt-atmosphere-light-a" />
-            <span className="tt-atmosphere-light tt-atmosphere-light-b" />
+      </div>
+
+      <header className="tt-header">
+        <nav className="tt-nav" aria-label="Main navigation">
+          <button className="tt-brand-link" type="button" aria-label="TrainTrace home" onClick={() => scrollToSection("top")}>
+            <img src={logoSrc} alt="TrainTrace" />
+          </button>
+          <div className={`tt-nav-links${menuOpen ? " is-open" : ""}`} id="tt-landing-menu">
+            <button type="button" onClick={() => scrollToSection("workflow")}>Workflow</button>
+            <button type="button" onClick={() => scrollToSection("lineage")}>Lineage</button>
+            <button type="button" onClick={() => scrollToSection("live-view")}>Live Signal</button>
+            <button type="button" onClick={() => scrollToSection("provenance")}>Provenance</button>
+            <button type="button" onClick={() => scrollToSection("faq")}>FAQ</button>
           </div>
-          <div className="tt-kicker">
-            <span /> BUILT FOR THE QUESTION AFTER THE SCORE
+          <div className="tt-nav-actions">
+            <a className="tt-nav-cta" href="/dashboard/investigations" onClick={(e) => openDashboard(e, "/dashboard/investigations")}>
+              <span>Open Workspace</span>
+              <span aria-hidden="true">&rarr;</span>
+            </a>
+            <button ref={menuToggleRef} className="tt-menu-toggle" type="button" aria-expanded={menuOpen} aria-controls="tt-landing-menu" aria-label={menuOpen ? "Close navigation" : "Open navigation"} onClick={() => setMenuOpen((open) => !open)}>
+              {menuOpen ? (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" width="20" height="20"><path d="M18 6L6 18M6 6l12 12" /></svg>
+              ) : (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" width="20" height="20"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
+              )}
+            </button>
           </div>
-          <h1>
-            Your model learned.
-            <br />
-            <em>Understand how.</em>
-          </h1>
-          <div className="tt-hero-bottom">
-            <p>
-              Turn training runs into a research story. Live signals, clear
-              comparisons, and decisions you can trace back to the evidence.
-            </p>
-            <div className="tt-hero-actions">
-              <a
-                className="tt-primary"
-                href="/dashboard/investigations"
-                onClick={(e) => openDashboard(e, "/dashboard/investigations")}
-              >
-                <span>Start investigating</span>
-                <svg
-                  className="tt-icon-arrow"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  width="14"
-                  height="14"
-                >
-                  <path d="M4 12L12 4M12 4H6M12 4V10" />
-                </svg>
-              </a>
-              <button
-                type="button"
-                className="tt-secondary-btn"
-                onClick={() => scrollToSection("live-view")}
-              >
-                <span>Inspect live preview</span>
-                <svg
-                  className="tt-icon-down"
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                  width="14"
-                  height="14"
-                >
-                  <path d="M3 6l5 5 5-5" />
-                </svg>
-              </button>
-            </div>
-          </div>
-          <Signal />
-          <div className="tt-caption">
-            <span>FROM FIRST BATCH</span>
-            <span>TO AN INFORMED NEXT STEP</span>
-          </div>
-        </section>
-        <ProblemSection />
-        <section className="tt-intro" id="workflow">
-          <div className="tt-kicker">A WORKFLOW WITH A MEMORY</div>
-          <h2>
-            A number is a result.
-            <br />
-            <span>The trace is understanding.</span>
-          </h2>
-          <p>
-            Training is only one part of the experiment. Keep the question, the
-            process, and the reasoning connected.
-          </p>
-        </section>
-        <section className="tt-chapters" aria-label="Research workflow">
-          {chapters.map(([number, title, description], index) => (
-            <article
-              className="tt-chapter"
-              key={number}
-              style={{ "--card-index": index }}
-            >
-              <div className="tt-chapter-content">
-                <span className="tt-number">{number}</span>
-                <h3>{title}</h3>
-                <p>{description}</p>
-              </div>
-              <span className="tt-chapter-arrow" aria-hidden="true">
-                <svg
-                  viewBox="0 0 16 16"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  width="14"
-                  height="14"
-                >
-                  <path d="M4 12L12 4M12 4H6M12 4V10" />
-                </svg>
-              </span>
-            </article>
-          ))}
-        </section>
-        <WorkflowShowcase />
-        <ResearchLab />
-        <CapabilitiesSection />
-        <FeatureExplorer />
-        <section className="tt-evidence" id="evidence">
-          <div className="tt-evidence-header">
-            <div>
-              <span className="tt-kicker">MADE TO BE INSPECTED</span>
-              <h2>
-                Your work.
-                <br />
-                With the receipts.
-              </h2>
-            </div>
-            <div className="tt-evidence-intro-text">
-              <p>
-                Keep configurations, epoch metrics, dataset splits, and
-                checkpoint artifacts attached to the run that produced them.
+        </nav>
+      </header>
+
+      <main id="main-content">
+        <section className="tt-hero" aria-labelledby="tt-hero-title">
+          <div className="tt-hero-grid-bg" aria-hidden="true" />
+          <div className="tt-hero-inner">
+            <div className="tt-hero-main">
+              <div className="tt-kicker">EVIDENCE-LED EXPERIMENT TRACKING</div>
+              <h1 id="tt-hero-title">
+                Train models once. <span className="tt-hero-accent">Trace every decision.</span>
+              </h1>
+              <p className="tt-hero-sub">
+                Connect dataset splits, live PyTorch training telemetry, Protocol A/B replay audits, and SHA-256 verified checkpoints in one local SQLite workspace.
               </p>
-              <p>
-                Inspect saved evidence in the workspace or continue your
-                analysis in a notebook with guaranteed reproducibility.
-              </p>
-            </div>
-          </div>
-          <div
-            className="tt-receipt-card"
-            role="region"
-            aria-label="Cryptographic Evidence Receipt"
-          >
-            <div className="tt-receipt-top">
-              <div className="tt-receipt-status">
-                <span className="tt-receipt-verified-dot" aria-hidden="true" />
-                <strong>CRYPTOGRAPHIC PROVENANCE RECEIPT</strong>
+              <div className="tt-hero-cta-row">
+                <a className="tt-primary-btn" href="/dashboard/investigations" onClick={(e) => openDashboard(e, "/dashboard/investigations")}>
+                  <span>Launch Investigation</span>
+                  <span aria-hidden="true">&rarr;</span>
+                </a>
+                <button type="button" className="tt-secondary-btn" onClick={() => scrollToSection("live-view")}>Inspect Live Signal</button>
               </div>
-              <span className="tt-receipt-badge">VERIFIED DETERMINISTIC</span>
-            </div>
-            <div className="tt-receipt-body">
-              <div className="tt-receipt-row">
-                <span className="tt-receipt-label">RUN IDENTIFIER</span>
-                <code className="tt-receipt-val">
-                  run_20261119_resnet18_mnist_seed42
-                </code>
-              </div>
-              <div className="tt-receipt-row">
-                <span className="tt-receipt-label">CHECKPOINT SHA-256</span>
-                <code className="tt-receipt-val tt-receipt-hash">
-                  e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
-                </code>
-              </div>
-              <div className="tt-receipt-grid">
-                <div className="tt-receipt-item">
-                  <span className="tt-receipt-sublabel">
-                    DATASET SPLIT HASH
-                  </span>
-                  <strong>sha256:7f83b165... (80/20 seed 42)</strong>
-                </div>
-                <div className="tt-receipt-item">
-                  <span className="tt-receipt-sublabel">BEST VAL ACCURACY</span>
-                  <strong className="tt-receipt-highlight">
-                    93.42% (Epoch 08)
-                  </strong>
-                </div>
-                <div className="tt-receipt-item">
-                  <span className="tt-receipt-sublabel">EXECUTION ENGINE</span>
-                  <strong>PyTorch 2.6 - MPS / Kaggle T4</strong>
-                </div>
-                <div className="tt-receipt-item">
-                  <span className="tt-receipt-sublabel">AUDIT STATUS</span>
-                  <strong>Replay verified: Bit-identical</strong>
-                </div>
+              <div className="tt-hero-chips" aria-label="Quick topics">
+                <span className="tt-chips-label">Focus areas:</span>
+                {HERO_PILLS.map(([label, target]) => (
+                  <button key={label} type="button" className="tt-topic-chip" onClick={() => scrollToSection(target)}>{label}</button>
+                ))}
               </div>
             </div>
-            <div className="tt-receipt-footer">
-              <span>
-                Saved Artifacts: model.pt, metrics.csv, confusion_matrix.png,
-                report.pdf
-              </span>
-              <span className="tt-receipt-sig">HMAC-SHA256 SIGNED</span>
-            </div>
+
+            <aside className="tt-trust-card" aria-label="Reproducibility guarantees">
+              <div className="tt-trust-head">
+                <span className="tt-trust-shield" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="18" height="18">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                    <polyline points="9 12 11 14 15 10" />
+                  </svg>
+                </span>
+                <strong>Deterministic. Auditable. Local-First.</strong>
+              </div>
+              <p>Every score stays linked to the exact split, configuration, and checkpoint hash that produced it.</p>
+              <ul className="tt-trust-list">
+                <li>SHA-256 verified checkpoints &amp; splits</li>
+                <li>Sealed 10k test split evaluated once</li>
+                <li>1000ms SQLite live cursor telemetry</li>
+                <li>Protocol A/B repeatability audits</li>
+              </ul>
+            </aside>
           </div>
         </section>
-        <ExecutionSection />
-        <FaqSection />
-        <section className="tt-finale">
-          <div className="tt-atmosphere" aria-hidden="true">
-            <span className="tt-atmosphere-grid" />
-            <span className="tt-atmosphere-light tt-atmosphere-light-a" />
-            <span className="tt-atmosphere-light tt-atmosphere-light-b" />
+
+        <div className="tt-workbench">
+          <div className="tt-wb-main">
+            <WorkflowActionGrid openDashboard={openDashboard} />
+            <RecentLineageTable openDashboard={openDashboard} />
+            <section className="tt-wb-block tt-reveal" id="live-view" aria-labelledby="tt-signal-heading">
+              <div className="tt-wb-section-head">
+                <h2 id="tt-signal-heading">Live telemetry &amp; comparison</h2>
+                <span className="tt-wb-section-meta">Interactive epoch replay</span>
+              </div>
+              <Signal />
+            </section>
+            <FaqSection />
           </div>
-          <span className="tt-kicker">THE NEXT QUESTION IS YOURS</span>
-          <h2>
-            Make your next run
-            <br />
-            <em>mean something.</em>
-          </h2>
-          <a
-            className="tt-primary"
-            href="/dashboard/investigations"
-            onClick={(e) => openDashboard(e, "/dashboard/investigations")}
-          >
-            <span>Open TrainTrace workspace</span>
-            <svg
-              className="tt-icon-arrow"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              width="14"
-              height="14"
-            >
-              <path d="M4 12L12 4M12 4H6M12 4V10" />
-            </svg>
-          </a>
-          <p>Your experiments and saved runs are inside.</p>
-        </section>
+          <aside className="tt-wb-side" aria-label="Provenance and specs">
+            <ProvenanceFeedCard openDashboard={openDashboard} />
+            <ComputeMatrixCard openDashboard={openDashboard} />
+          </aside>
+        </div>
       </main>
+
       <footer className="tt-footer">
-        <div className="tt-footer-grid">
-          <div className="tt-footer-brand">
-            <span className="tt-wordmark">
-              Train<span>Trace</span>
-            </span>
-            <p>
-              Autonomous machine learning experiment tracing, live training
-              telemetry, and verifiable decision evidence.
-            </p>
-            <div className="tt-footer-engine-badge">
-              <span className="tt-footer-badge-dot" aria-hidden="true" />
-              <span>Local Hardware & Kaggle GPU Cloud Ready</span>
+        <div className="tt-footer-inner">
+          <div className="tt-footer-grid">
+            <div className="tt-footer-brand">
+              <img src={logoSrc} alt="TrainTrace" className="tt-footer-logo" />
+              <p>Local-first PyTorch experiment tracking, live cursor telemetry, protocol audits, and SHA-256 verified checkpoint lineage.</p>
+            </div>
+            <div className="tt-footer-col">
+              <h3>Homepage</h3>
+              <ul>
+                <li><button type="button" onClick={() => scrollToSection("workflow")}>Workflow</button></li>
+                <li><button type="button" onClick={() => scrollToSection("lineage")}>Run Lineage</button></li>
+                <li><button type="button" onClick={() => scrollToSection("live-view")}>Live Signal</button></li>
+                <li><button type="button" onClick={() => scrollToSection("provenance")}>Provenance</button></li>
+                <li><button type="button" onClick={() => scrollToSection("faq")}>FAQ</button></li>
+              </ul>
+            </div>
+            <div className="tt-footer-col">
+              <h3>Workspace</h3>
+              <ul>
+                {WORKSPACE_LINKS.map(([path, label]) => (
+                  <li key={path}><a href={path} onClick={(e) => openDashboard(e, path)}>{label}</a></li>
+                ))}
+              </ul>
+            </div>
+            <div className="tt-footer-status-card">
+              <span className="tt-footer-card-kicker">LOCAL-FIRST WORKBENCH</span>
+              <strong>Ready on your machine</strong>
+              <p>SQLite Queue, PyTorch &gt;= 2.4, and optional Kaggle BYOK GPU execution.</p>
+              <a href="/dashboard/investigations" className="tt-footer-card-cta" onClick={(e) => openDashboard(e, "/dashboard/investigations")}>
+                Open Workspace &rarr;
+              </a>
             </div>
           </div>
-          <div className="tt-footer-links-group">
-            <strong>Platform</strong>
-            <button type="button" onClick={() => scrollToSection("workflow")}>
-              Workflow Lineage
-            </button>
-            <button type="button" onClick={() => scrollToSection("live-view")}>
-              Live Signal Chart
-            </button>
-            <button type="button" onClick={() => scrollToSection("features")}>
-              Capability Suite
-            </button>
-            <button type="button" onClick={() => scrollToSection("evidence")}>
-              Cryptographic Evidence
-            </button>
-          </div>
-          <div className="tt-footer-links-group">
-            <strong>Supported Models</strong>
-            <span>ResNet-18 (ImageNet init)</span>
-            <span>MobileNetV2 (Edge optimized)</span>
-            <span>EfficientNet-B0 (Compound scale)</span>
-            <span>CustomCNN (Configurable)</span>
-          </div>
-          <div className="tt-footer-links-group">
-            <strong>Workflows</strong>
-            <a
-              href="/dashboard/training"
-              className="tt-footer-link"
-              onClick={(e) => openDashboard(e, "/dashboard/training")}
-            >
-              Training Dashboard
-            </a>
-            <a
-              href="/dashboard/compare"
-              className="tt-footer-link"
-              onClick={(e) => openDashboard(e, "/dashboard/compare")}
-            >
-              Model Comparison
-            </a>
-            <a
-              href="/dashboard/registry"
-              className="tt-footer-link"
-              onClick={(e) => openDashboard(e, "/dashboard/registry")}
-            >
-              Model Registry
-            </a>
-            <a
-              href="/dashboard/audits"
-              className="tt-footer-link"
-              onClick={(e) => openDashboard(e, "/dashboard/audits")}
-            >
-              Audit Lineage
-            </a>
-          </div>
         </div>
-        <div className="tt-footer-bottom">
-          <span>TrainTrace - Built for the question after the score.</span>
-          <button
-            type="button"
-            className="tt-back-top-btn"
-            onClick={() => scrollToSection("top")}
-          >
-            <span>Back to top</span>
-            <svg
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-              width="12"
-              height="12"
-            >
-              <path d="M8 13V3M3 8l5-5 5 5" />
-            </svg>
-          </button>
+        <div className="tt-footer-bottom-bar">
+          <div className="tt-footer-bottom-inner">
+            <span>&copy; {new Date().getFullYear()} TrainTrace. Local-first ML investigation workspace.</span>
+            <div className="tt-footer-legal-links">
+              <button type="button" onClick={(e) => openLegalDoc("privacy", e)}>Privacy Policy</button>
+              <span aria-hidden="true">|</span>
+              <button type="button" onClick={(e) => openLegalDoc("terms", e)}>Terms &amp; Conditions</button>
+              <span aria-hidden="true">|</span>
+              <button type="button" onClick={(e) => openLegalDoc("security", e)}>Local-First Policy</button>
+              <span aria-hidden="true">|</span>
+              <button type="button" className="tt-back-top" onClick={() => scrollToSection("top")}>Back to top &uarr;</button>
+            </div>
+          </div>
         </div>
       </footer>
+
+      <dialog ref={legalDialogRef} className="tt-legal-dialog" aria-labelledby="tt-legal-dialog-title" onClose={handleDialogClose} onClick={(event) => { if (event.target === legalDialogRef.current) handleDialogClose(); }}>
+        {legalDocKey && LEGAL_DOCS[legalDocKey] && (
+          <div className="tt-legal-dialog-inner">
+            <div className="tt-legal-dialog-header">
+              <div>
+                <h2 id="tt-legal-dialog-title">{LEGAL_DOCS[legalDocKey].title}</h2>
+                <p>{LEGAL_DOCS[legalDocKey].updated}</p>
+              </div>
+              <button ref={legalCloseBtnRef} type="button" className="tt-legal-dialog-close" aria-label="Close legal dialog" onClick={handleDialogClose}>&times;</button>
+            </div>
+            <div className="tt-legal-dialog-body">
+              {LEGAL_DOCS[legalDocKey].sections.map((section) => (
+                <section key={section.heading}>
+                  <h3>{section.heading}</h3>
+                  <p>{section.body}</p>
+                </section>
+              ))}
+            </div>
+          </div>
+        )}
+      </dialog>
     </div>
   );
 }

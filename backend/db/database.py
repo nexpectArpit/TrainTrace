@@ -69,9 +69,26 @@ def init_db():
         CREATE TABLE IF NOT EXISTS audits(id TEXT PRIMARY KEY REFERENCES jobs(id), run_id TEXT NOT NULL REFERENCES runs(id),
           protocol TEXT NOT NULL, report TEXT, created_at TEXT DEFAULT CURRENT_TIMESTAMP);
         CREATE TABLE IF NOT EXISTS serving(id INTEGER PRIMARY KEY CHECK(id=1), model_id TEXT NOT NULL REFERENCES models(id));
+        CREATE TABLE IF NOT EXISTS users(
+          id TEXT PRIMARY KEY,
+          email TEXT NOT NULL UNIQUE,
+          name TEXT NOT NULL,
+          password_hash TEXT,
+          google_sub TEXT UNIQUE,
+          avatar_url TEXT,
+          provider TEXT NOT NULL DEFAULT 'local',
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE TABLE IF NOT EXISTS sessions(
+          token_hash TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+          expires_at TEXT NOT NULL,
+          created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+        );
         CREATE INDEX IF NOT EXISTS run_experiment ON runs(experiment_id);
         CREATE INDEX IF NOT EXISTS metric_run ON epoch_metrics(run_id,epoch);
         CREATE INDEX IF NOT EXISTS event_run ON events(run_id,id);
+        CREATE INDEX IF NOT EXISTS session_user ON sessions(user_id);
         """)
         additions = {
             "experiments": {
@@ -79,6 +96,7 @@ def init_db():
                 "conclusion": "TEXT NOT NULL DEFAULT ''",
                 "archived": "INTEGER NOT NULL DEFAULT 0",
                 "parent_run_id": "TEXT REFERENCES runs(id)",
+                "user_id": "TEXT REFERENCES users(id)",
             },
             "runs": {
                 "config_json": "TEXT",
@@ -92,8 +110,9 @@ def init_db():
                 "audit_id": "TEXT REFERENCES audits(id)",
             },
             "decisions": {"details_json": "TEXT", "evidence_json": "TEXT"},
-            "models": {"manifest_json": "TEXT", "sha256": "TEXT"},
+            "models": {"manifest_json": "TEXT", "sha256": "TEXT", "user_id": "TEXT REFERENCES users(id)"},
             "epoch_metrics": {"learning_rate": "REAL"},
+            "users": {"role": "TEXT NOT NULL DEFAULT ''", "bio": "TEXT NOT NULL DEFAULT ''"},
         }
         for table, fields in additions.items():
             existing = {row["name"] for row in c.execute(f"PRAGMA table_info({table})")}
@@ -101,6 +120,8 @@ def init_db():
                 if name not in existing:
                     c.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
         c.executescript("""
+        CREATE INDEX IF NOT EXISTS exp_user ON experiments(user_id);
+        CREATE INDEX IF NOT EXISTS model_user ON models(user_id);
         CREATE TRIGGER IF NOT EXISTS unique_new_epoch BEFORE INSERT ON epoch_metrics
         WHEN EXISTS(SELECT 1 FROM epoch_metrics WHERE run_id=NEW.run_id AND epoch=NEW.epoch)
         BEGIN SELECT RAISE(ABORT, 'Epoch already recorded'); END;

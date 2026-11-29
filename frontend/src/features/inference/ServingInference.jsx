@@ -1,6 +1,8 @@
 import React, { useId } from "react";
 import { request } from "../../services/api";
-import { fmt, Json, Panel, RequiredFieldLegend } from "../../components/Common";
+import { fmt, Json, Panel } from "../../components/Common";
+import InfoTooltip from "../../components/InfoTooltip";
+import ImageDropzone from "../../components/ImageDropzone";
 
 export default function ServingInference({ workspace, compareBusy = false }) {
   const {
@@ -16,21 +18,22 @@ export default function ServingInference({ workspace, compareBusy = false }) {
   } = workspace;
   const servingHeadingId = useId();
   const servingFileId = useId();
-  const servingFileHelpId = useId();
   const activeModelObj = models.find((model) => model.id === activeModel);
   return (
     <Panel
       title="Predict with the active registered version"
       headingId={servingHeadingId}
+      info={
+        activeModelObj
+          ? "Upload an image to predict with this release."
+          : "Activate a verified version above before serving predictions."
+      }
     >
       <p>
         Active version:{" "}
         <strong>
           {activeModelObj?.name || "None"} {activeModelObj?.version || ""}
         </strong>
-        {activeModelObj
-          ? ". Upload an image to predict with this release."
-          : ". Activate a verified version above before serving predictions."}
       </p>
       <form
         aria-labelledby={servingHeadingId}
@@ -50,30 +53,27 @@ export default function ServingInference({ workspace, compareBusy = false }) {
           });
         }}
       >
-        <RequiredFieldLegend />
         <div className="field">
           <label htmlFor={servingFileId}>
             Image file
             <span className="required-indicator" aria-hidden="true">
               *
-            </span>
+            </span>{" "}
+            <InfoTooltip label="About image file">
+              PNG or JPEG · at most 5 MB / 16 megapixels · resized using the
+              registered model’s frozen preprocessing manifest
+            </InfoTooltip>
           </label>
-          <input
+          <ImageDropzone
             id={servingFileId}
             name="file"
-            type="file"
-            accept="image/png,image/jpeg"
-            aria-describedby={servingFileHelpId}
-            onChange={(e) => {
-              setFile(e.target.files[0] || null);
+            file={file}
+            required
+            onFileChange={(nextFile) => {
+              setFile(nextFile);
               setPrediction(null);
             }}
-            required
           />
-          <small id={servingFileHelpId}>
-            PNG or JPEG · at most 5 MB / 16 megapixels · resized using the
-            registered model’s frozen preprocessing manifest
-          </small>
         </div>
         <button
           type="submit"

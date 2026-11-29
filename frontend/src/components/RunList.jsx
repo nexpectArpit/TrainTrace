@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { Badge, fmt } from "./Common";
+import Sparkline from "./Sparkline";
 import styles from "./RunList.module.css";
 
 const datasetName = (run) =>
@@ -8,7 +9,13 @@ const datasetName = (run) =>
   run.dataset?.name ||
   "Unknown";
 
-export default function RunList({ runs, selectedId, onOpen, onCompare }) {
+export default function RunList({
+  runs,
+  selectedId,
+  onOpen,
+  onCompare,
+  onNewRun,
+}) {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState(null);
@@ -53,14 +60,15 @@ export default function RunList({ runs, selectedId, onOpen, onCompare }) {
   return (
     <section className={styles.section} aria-labelledby="runs-list-heading">
       <header className={styles.heading}>
-        <div>
+        <div className={styles.titleGroup}>
           <h2 id="runs-list-heading">Investigation runs</h2>
-          <p>
-            {runs.length} recorded {runs.length === 1 ? "run" : "runs"}. Open
-            one to inspect its saved and live evidence.
-          </p>
+          <span className={styles.countPill}>{visible.length} shown</span>
         </div>
-        <span>{visible.length} shown</span>
+        {onNewRun && (
+          <button type="button" className="primary" onClick={onNewRun}>
+            + New run
+          </button>
+        )}
       </header>
       <div className={styles.filters}>
         <label>
@@ -97,7 +105,9 @@ export default function RunList({ runs, selectedId, onOpen, onCompare }) {
           tabIndex={0}
         >
           <table className={styles.table}>
-            <caption>Runs in the selected investigation</caption>
+            <caption className="visually-hidden">
+              Runs in the selected investigation
+            </caption>
             <thead>
               <tr>
                 {columns.map(([label, accessor], index) => (
@@ -162,9 +172,14 @@ export default function RunList({ runs, selectedId, onOpen, onCompare }) {
                     {run.metrics?.length ?? 0} / {run.epochs ?? "?"}
                   </td>
                   <td>
-                    {run.best_val_accuracy == null
-                      ? "—"
-                      : `${fmt(run.best_val_accuracy)}%`}
+                    {run.best_val_accuracy == null ? (
+                      "—"
+                    ) : (
+                      <>
+                        <Sparkline metrics={run.metrics} />
+                        {fmt(run.best_val_accuracy)}%
+                      </>
+                    )}
                   </td>
                   <td>
                     {run.metrics?.length

@@ -10,21 +10,25 @@
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  align-items: start;
+  align-items: center;
+}
+.titleGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 .heading h2 {
   margin: 0;
   font-size: 1.05rem;
 }
-.heading p {
-  margin: 4px 0 0;
+.countPill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--tt-border);
+  background: var(--tt-canvas);
   color: var(--tt-muted);
-  font-size: 0.81rem;
-}
-.heading > span {
-  flex: none;
-  color: var(--tt-muted);
-  font-size: 0.76rem;
+  font-size: 0.72rem;
+  font-weight: 600;
 }
 .filters {
   display: flex;
@@ -62,11 +66,11 @@
 }
 .table th,
 .table td {
-  padding: 8px 8px;
+  padding: 6px 5px;
   border-bottom: 1px solid var(--tt-border);
   text-align: left;
   vertical-align: middle;
-  font-size: 0.79rem;
+  font-size: 0.76rem;
 }
 .table thead th {
   position: sticky;
@@ -90,8 +94,8 @@
   color: var(--tt-blue);
 }
 .table tbody th {
-  min-width: 140px;
-  max-width: 215px;
+  min-width: 110px;
+  max-width: 155px;
 }
 :global(.app-shell) .table tbody th {
   position: static;

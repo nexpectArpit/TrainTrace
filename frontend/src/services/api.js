@@ -2,6 +2,7 @@ const BASE = "/api/v1";
 export async function request(path, method = "GET", body) {
   const response = await fetch(BASE + path, {
     method,
+    credentials: "include",
     headers:
       body instanceof FormData
         ? undefined

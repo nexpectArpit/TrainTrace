@@ -55,11 +55,10 @@ export default function Search({ workspace }) {
     setSearchOffset(offset);
   };
   return (
-    <Panel title="Global search">
-      <p>
-        Search investigations, runs, and registered releases. Open a result to
-        continue its workflow.
-      </p>
+    <Panel
+      title="Global search"
+      info="Search investigations, runs, and registered releases. Open a result to continue its workflow."
+    >
       <form
         onSubmit={(event) => {
           event.preventDefault();

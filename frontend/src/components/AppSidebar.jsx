@@ -1,10 +1,14 @@
-import React from "react";
+import React, { useState } from "react";
 import { Badge } from "./Common";
 import { navGroups, tabLabels, tabIconPaths } from "../app/config";
 import SidebarNavItem from "./design-system/SidebarNavItem";
+import ProfileModal, { UserAvatar } from "./ProfileModal";
 
 export default function AppSidebar({
   workspace,
+  user,
+  onUserUpdated,
+  onLogout,
   collapsed,
   setCollapsed,
   sidebarWidth = 244,
@@ -15,6 +19,7 @@ export default function AppSidebar({
   defaultWidth = 244,
 }) {
   const { tab, setTab, online, info } = workspace;
+  const [profileOpen, setProfileOpen] = useState(false);
 
   const startResize = (event) => {
     if (event.button !== 0 || !setSidebarWidth) return;
@@ -128,32 +133,47 @@ export default function AppSidebar({
           </div>
         ))}
       </nav>
-      <div
-        className="sidebar-status"
-        title={`${online ? "API online" : "API offline"} · Worker ${online ? (info?.worker_online ? "online" : "offline") : "unknown"}`}
-      >
-        <Badge
-          value={
-            collapsed
-              ? online
-                ? "ONLINE"
-                : "OFFLINE"
-              : online
-                ? "API ONLINE"
-                : "API OFFLINE"
-          }
-        />
-        <p>
-          {online
-            ? info?.hardware?.name
-            : "Connect the backend to load verified state."}
-        </p>
-        <small>
-          Worker:{" "}
-          {online ? (info?.worker_online ? "online" : "offline") : "unknown"} ·{" "}
-          {online ? (info?.queued_jobs ?? "--") : "--"} queued
-        </small>
-      </div>
+      {user && onLogout && (
+        <div className="sidebar-account">
+          <button
+            type="button"
+            className="sidebar-account-meta"
+            onClick={() => setProfileOpen(true)}
+            title="Open Profile & Kaggle BYOK settings"
+            style={{
+              background: "transparent",
+              border: 0,
+              padding: 0,
+              textAlign: "left",
+              cursor: "pointer",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            <UserAvatar user={user} size={28} />
+            <span style={{ display: "grid", minWidth: 0 }}>
+              <strong>{user.name || "Researcher"}</strong>
+              <small>{user.role ? user.role : user.email}</small>
+            </span>
+          </button>
+          <button
+            type="button"
+            className="sidebar-signout-btn"
+            title="Sign out"
+            onClick={onLogout}
+          >
+            Sign out
+          </button>
+        </div>
+      )}
+      <ProfileModal
+        open={profileOpen}
+        onClose={() => setProfileOpen(false)}
+        user={user}
+        onUserUpdated={onUserUpdated}
+        onLogout={onLogout}
+      />
       <div
         className="sidebar-resizer"
         role="separator"

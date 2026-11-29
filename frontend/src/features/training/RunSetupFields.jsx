@@ -82,7 +82,7 @@ export default function RunSetupFields({
           label="Run ID"
           value={setup.run_id}
           info="Generated automatically. Links this run to its metrics, checkpoints, and history; edit only when you need a specific ID."
-          pattern="[A-Za-z0-9][A-Za-z0-9_-]{0,79}"
+          pattern="[A-Za-z0-9][A-Za-z0-9_\\-]{0,79}"
           onChange={(v) => setSetup({ ...setup, run_id: v })}
           required
         />

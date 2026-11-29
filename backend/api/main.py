@@ -4,10 +4,10 @@ import os
 import subprocess
 import sys
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from db.database import init_db, database
-from api.routers import experiments, runs, registry, inference, cloud
+from api.routers import auth, experiments, runs, registry, inference, cloud
 from config import BASE_DIR, get_device_info
 from importlib import metadata
 from process_lock import try_lock, unlock
@@ -42,6 +42,7 @@ app = FastAPI(title="TrainTrace", version="2.0.0", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=cors_origins,
+    allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH"],
     allow_headers=["Content-Type"],
 )
@@ -82,5 +83,6 @@ def system_info_endpoint():
     }
 
 
+app.include_router(auth.router)
 for router in [experiments.router, runs.router, registry.router, inference.router, cloud.router]:
-    app.include_router(router)
+    app.include_router(router, dependencies=[Depends(auth.require_auth)])

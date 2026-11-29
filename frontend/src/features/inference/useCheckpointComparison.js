@@ -129,10 +129,7 @@ export default function useCheckpointComparison({
     return Array.from(merged);
   }, [selectedCandidates, isSingleDataset]);
 
-  const useLabelSelect =
-    isSingleDataset &&
-    availableClasses.length > 0 &&
-    availableClasses.length <= 10;
+  const useLabelSelect = isDigitDataset && availableClasses.length > 0;
 
   useEffect(() => {
     if (

@@ -25,13 +25,14 @@ export function WorkspaceMessages({ workspace, connectionError }) {
 }
 
 export function WorkspaceFooter({ online, jobs }) {
+  const running = jobs.filter((job) => job.status === "RUNNING").length;
+  const queued = jobs.filter((job) => job.status === "QUEUED").length;
   return (
     <footer>
-      TrainTrace · Local single-user workspace ·{" "}
+      TrainTrace ·{" "}
       {online
-        ? `${jobs.filter((job) => job.status === "RUNNING").length} active job, ${jobs.filter((job) => job.status === "QUEUED").length} queued`
-        : "Backend unavailable"}{" "}
-      · Missing evidence is shown as unknown.
+        ? `API online · ${running} active, ${queued} queued`
+        : "Backend unavailable"}
     </footer>
   );
 }

@@ -7,6 +7,7 @@ from pathlib import Path
 os.environ["TRAINTRACE_STORAGE_DIR"] = tempfile.mkdtemp(prefix="traintrace-tests-")
 os.environ["TRAINTRACE_WORKER"] = "0"
 os.environ["TRAINTRACE_DEVICE"] = "cpu"
+os.environ["TRAINTRACE_AUTH_ENABLED"] = "0"
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import pytest
 import torch
@@ -47,6 +48,8 @@ def isolated(monkeypatch):
     c = get_db_connection()
     c.execute("PRAGMA foreign_keys=OFF")
     for t in [
+        "sessions",
+        "users",
         "serving",
         "models",
         "decisions",

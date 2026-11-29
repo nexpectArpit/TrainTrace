@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import InfoTooltip from "./InfoTooltip";
 import styles from "./RunDifferenceView.module.css";
 
 const fields = [
@@ -51,11 +52,13 @@ export default function RunDifferenceView({ runs }) {
     <section className={styles.section} aria-labelledby="run-differences-title">
       <div className={styles.heading}>
         <div>
-          <h3 id="run-differences-title">Configuration differences</h3>
-          <p>
-            Compare recorded training settings. The baseline is a visual
-            reference; changing it does not change any run.
-          </p>
+          <h3 id="run-differences-title">
+            Configuration differences{" "}
+            <InfoTooltip label="About configuration differences">
+              Compare recorded training settings. Changing the baseline only
+              updates the visual reference.
+            </InfoTooltip>
+          </h3>
         </div>
         <div className={styles.controls}>
           <label>

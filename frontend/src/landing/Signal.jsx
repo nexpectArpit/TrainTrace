@@ -1,283 +1,372 @@
 import React, { useEffect, useRef, useState } from "react";
+import { TELEMETRY_DATA } from "./productContent";
 import "./signal.css";
 
-const epochs = [1, 2, 3, 4, 5, 6, 7, 8];
-const trainAccuracy = [52, 64, 72, 79, 84, 88, 91, 93];
-const validationAccuracy = [47, 61, 68, 75, 78, 82, 84, 85];
-const xAt = (index) => 54 + index * 65;
-const yAt = (value) => 182 - ((value - 40) / 60) * 144;
-const pathFor = (values) =>
-  values
-    .map((value, index) => `${index ? "L" : "M"}${xAt(index)} ${yAt(value)}`)
+const PLOT_LEFT = 56;
+const PLOT_RIGHT = 524;
+const PLOT_TOP = 24;
+const PLOT_BOTTOM = 176;
+const PLOT_WIDTH = PLOT_RIGHT - PLOT_LEFT;
+const PLOT_HEIGHT = PLOT_BOTTOM - PLOT_TOP;
+
+function xAt(index, count) {
+  return PLOT_LEFT + (index / (count - 1)) * PLOT_WIDTH;
+}
+
+function yAt(value, min, max) {
+  const norm = (value - min) / (max - min);
+  return PLOT_BOTTOM - norm * PLOT_HEIGHT;
+}
+
+function buildPath(values, min, max) {
+  return values
+    .map(
+      (val, idx) =>
+        `${idx === 0 ? "M" : "L"}${xAt(idx, values.length).toFixed(1)} ${yAt(val, min, max).toFixed(1)}`,
+    )
     .join(" ");
-const readingAt = (values, progress) => {
-  const index = Math.min(values.length - 1, Math.floor(progress));
-  const next = Math.min(values.length - 1, index + 1);
-  return values[index] + (values[next] - values[index]) * (progress - index);
-};
-const pathTo = (values, progress) => {
-  const complete = values.slice(0, Math.floor(progress) + 1);
-  const partial = progress % 1;
-  const path = pathFor(complete);
-  return partial && complete.length < values.length
-    ? `${path} L${54 + progress * 65} ${yAt(readingAt(values, progress))}`
-    : path;
-};
+}
 
 export default function Signal() {
-  const reducedMotion = useRef(
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-  );
-  // Starts static at epoch 7 with full trajectory; user can scrub by hover/click or toggle play
-  const [progress, setProgress] = useState(7);
+  const [metric, setMetric] = useState("accuracy");
+  const [showCompare, setShowCompare] = useState(true);
+  const [epochIndex, setEpochIndex] = useState(7);
   const [playing, setPlaying] = useState(false);
-  const progressRef = useRef(progress);
-  const inspectingRef = useRef(false);
+
+  const reducedMotionRef = useRef(
+    typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+  );
+
+  const series = TELEMETRY_DATA[metric];
+  const count = TELEMETRY_DATA.epochs.length;
 
   useEffect(() => {
-    if (!playing || reducedMotion.current) return;
-    let frame;
-    let previous;
-    let painted = 0;
-    const advance = (time) => {
-      const delta = previous === undefined ? 0 : Math.min(64, time - previous);
-      previous = time;
-      if (!document.hidden && !inspectingRef.current) {
-        const next = progressRef.current + delta / 1300;
-        progressRef.current = next >= 7.9 ? 0 : next;
-        if (time - painted >= 32) {
-          setProgress(Math.min(7, progressRef.current));
-          painted = time;
+    if (!playing) return undefined;
+    if (reducedMotionRef.current) {
+      setEpochIndex(count - 1);
+      setPlaying(false);
+      return undefined;
+    }
+    const timer = window.setInterval(() => {
+      setEpochIndex((prev) => {
+        if (prev >= count - 1) {
+          setPlaying(false);
+          return count - 1;
         }
-      }
-      frame = requestAnimationFrame(advance);
-    };
-    frame = requestAnimationFrame(advance);
-    return () => cancelAnimationFrame(frame);
-  }, [playing]);
+        return prev + 1;
+      });
+    }, 600);
+    return () => window.clearInterval(timer);
+  }, [playing, count]);
 
-  const epoch = Math.min(7, Math.floor(progress));
-  const train = Math.round(readingAt(trainAccuracy, progress));
-  const validation = Math.round(readingAt(validationAccuracy, progress));
-  const gap = train - validation;
-  const cursorX = 54 + progress * 65;
-  const inspect = (event) => {
-    const bounds = event.currentTarget.getBoundingClientRect();
-    const x = ((event.clientX - bounds.left) / bounds.width) * 560;
-    const next = Math.max(0, Math.min(7, (x - 54) / 65));
-    progressRef.current = next;
-    setProgress(next);
+  const handleSelectEpoch = (idx) => {
+    setPlaying(false);
+    setEpochIndex(Math.max(0, Math.min(count - 1, idx)));
   };
+
+  const handleReplay = () => {
+    if (reducedMotionRef.current) {
+      setPlaying(false);
+      setEpochIndex(count - 1);
+      return;
+    }
+    setEpochIndex(0);
+    setPlaying(true);
+  };
+
+  const handleChartPointer = (event) => {
+    if (event.pointerType === "touch") return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    if (!rect.width) return;
+    const svgX = ((event.clientX - rect.left) / rect.width) * 560;
+    if (svgX < PLOT_LEFT - 12 || svgX > PLOT_RIGHT + 12) return;
+    const ratio = (svgX - PLOT_LEFT) / PLOT_WIDTH;
+    const nextIdx = Math.round(
+      Math.max(0, Math.min(count - 1, ratio * (count - 1))),
+    );
+    setPlaying(false);
+    setEpochIndex(nextIdx);
+  };
+
+  const activeValA = series.a[epochIndex];
+  const activeValB = series.b[epochIndex];
+  const delta = activeValA - activeValB;
+  const formattedDelta =
+    metric === "accuracy"
+      ? `${delta >= 0 ? "+" : ""}${delta.toFixed(1)} pp`
+      : `${delta >= 0 ? "+" : ""}${delta.toFixed(2)}`;
+
+  const cursorX = xAt(epochIndex, count);
+  const pathA = buildPath(series.a, series.domainMin, series.domainMax);
+  const pathB = buildPath(series.b, series.domainMin, series.domainMax);
+
   return (
-    <div
+    <section
       className="tt-signal"
-      aria-label="Illustrative training progress preview"
+      aria-label="Interactive telemetry workbench preview"
     >
-      <div className="tt-signal-top">
-        <div>
-          <span className="tt-signal-live-dot" aria-hidden="true" />
-          <strong>Training in context</strong>
-          <span className="tt-signal-run">RUN / MNIST - RESNET-18</span>
+      <div className="tt-signal-header">
+        <div className="tt-signal-title-group">
+          <span className="tt-signal-eyebrow">
+            {TELEMETRY_DATA.dataset} · {TELEMETRY_DATA.split}
+          </span>
+          <h2>Telemetry Workbench</h2>
         </div>
-        <span className="tt-signal-demo">
-          Illustrative data · no run is active here
-        </span>
+        <span className="tt-signal-badge">Illustrative preview</span>
       </div>
-      <div className="tt-signal-layout">
-        <div className="tt-signal-chart">
-          <div className="tt-signal-chart-title">
-            <div>
-              <small>LEARNING TRAJECTORY</small>
-              <h3>Accuracy across epochs</h3>
-            </div>
-            <span>Higher is better</span>
-          </div>
-          <svg
-            viewBox="0 0 560 230"
-            role="img"
-            aria-label={`Illustrative training accuracy ${train} percent and validation accuracy ${validation} percent near epoch ${epoch + 1}. Use arrow keys to inspect epochs.`}
-            tabIndex={0}
-            onPointerEnter={() => {
-              inspectingRef.current = true;
-            }}
-            onPointerMove={inspect}
-            onPointerLeave={() => {
-              inspectingRef.current = false;
-            }}
-            onKeyDown={(event) => {
-              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight")
-                return;
-              event.preventDefault();
-              setPlaying(false);
-              const next = Math.max(
-                0,
-                Math.min(
-                  7,
-                  Math.round(progressRef.current) +
-                    (event.key === "ArrowRight" ? 1 : -1),
-                ),
-              );
-              progressRef.current = next;
-              setProgress(next);
-            }}
-          >
-            <defs>
-              <linearGradient id="tt-hero-area" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#45adf0" stopOpacity=".18" />
-                <stop offset="100%" stopColor="#45adf0" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            {[40, 60, 80, 100].map((value) => (
-              <g key={value}>
-                <line
-                  x1="54"
-                  x2="515"
-                  y1={yAt(value)}
-                  y2={yAt(value)}
-                  className="tt-signal-grid"
-                />
-                <text x="4" y={yAt(value) + 4} className="tt-signal-axis">
-                  {value}%
-                </text>
-              </g>
-            ))}
-            {/* Full reference trajectories so the chart never looks empty */}
-            <path
-              d={pathFor(trainAccuracy)}
-              className="tt-signal-ghost-line tt-signal-ghost-train"
-            />
-            <path
-              d={pathFor(validationAccuracy)}
-              className="tt-signal-ghost-line tt-signal-ghost-validation"
-            />
-            <path
-              d={`${pathTo(trainAccuracy, progress)} L${cursorX} 182 L54 182 Z`}
-              fill="url(#tt-hero-area)"
-            />
-            <path
-              d={pathTo(trainAccuracy, progress)}
-              className="tt-signal-line tt-signal-train"
-            />
-            <path
-              d={pathTo(validationAccuracy, progress)}
-              className="tt-signal-line tt-signal-validation"
-            />
-            <line
-              x1={cursorX}
-              x2={cursorX}
-              y1="25"
-              y2="188"
-              className="tt-signal-cursor"
-            />
-            <circle
-              cx={cursorX}
-              cy={yAt(readingAt(trainAccuracy, progress))}
-              r="5"
-              className="tt-signal-marker tt-signal-train-marker"
-            />
-            <circle
-              cx={cursorX}
-              cy={yAt(readingAt(validationAccuracy, progress))}
-              r="5"
-              className="tt-signal-marker tt-signal-validation-marker"
-            />
-            {epochs.map((epNum, index) => (
-              <text
-                key={epNum}
-                x={xAt(index)}
-                y="215"
-                textAnchor="middle"
-                className={`tt-signal-axis tt-signal-epoch-label ${
-                  Math.round(progress) === index ? "is-active-epoch" : ""
-                }`}
-                style={{ cursor: "pointer" }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setPlaying(false);
-                  progressRef.current = index;
-                  setProgress(index);
-                }}
-              >
-                {epNum}
-              </text>
-            ))}
-          </svg>
-          <div className="tt-signal-chart-foot">
-            <div className="tt-signal-legend">
-              <span>
-                <i /> Training
-              </span>
-              <span>
-                <i /> Validation
-              </span>
-            </div>
-            <span>Epoch</span>
-          </div>
+
+      <div className="tt-signal-controls">
+        <div
+          className="tt-signal-segmented"
+          role="group"
+          aria-label="Metric view"
+        >
+          {["accuracy", "loss"].map((key) => (
+            <button
+              key={key}
+              type="button"
+              className="tt-signal-seg-btn"
+              aria-pressed={metric === key}
+              onClick={() => {
+                setPlaying(false);
+                setMetric(key);
+              }}
+            >
+              {TELEMETRY_DATA[key].label}
+            </button>
+          ))}
         </div>
-        <aside className="tt-signal-insight">
-          <div className="tt-signal-insight-head">
-            <small>SELECTED EPOCH</small>
-            <strong>
-              {String(epoch + 1).padStart(2, "0")} <span>/ 08</span>
-            </strong>
-          </div>
-          <div className="tt-signal-reading">
-            <span>Training accuracy</span>
-            <strong>{train}%</strong>
-          </div>
-          <div className="tt-signal-reading">
-            <span>Validation accuracy</span>
-            <strong>{validation}%</strong>
-          </div>
-          <div className="tt-signal-reading">
-            <span>Generalization gap</span>
-            <strong>{gap} pp</strong>
-          </div>
-          <p>
-            The gap shows how training and validation are separating. Inspect
-            the full curves before choosing a checkpoint.
-          </p>
+
+        <label className="tt-signal-compare-toggle">
+          <input
+            type="checkbox"
+            checked={showCompare}
+            onChange={(e) => setShowCompare(e.target.checked)}
+          />
+          <span>Compare MobileNetV2</span>
+        </label>
+
+        <div className="tt-signal-playback">
           <button
             type="button"
-            className="tt-signal-pause"
-            onClick={() => setPlaying((value) => !value)}
+            className="tt-signal-action-btn"
+            onClick={() => {
+              if (playing) {
+                setPlaying(false);
+              } else {
+                if (epochIndex >= count - 1) setEpochIndex(0);
+                setPlaying(true);
+              }
+            }}
             aria-label={
-              playing ? "Pause example animation" : "Play example animation"
+              playing ? "Pause epoch playback" : "Play epoch playback"
             }
           >
-            {playing ? (
-              <>
-                <svg
-                  className="tt-btn-svg"
-                  viewBox="0 0 16 16"
-                  fill="currentColor"
-                  aria-hidden="true"
-                  width="12"
-                  height="12"
-                >
-                  <rect x="3" y="2.5" width="3.5" height="11" rx="1" />
-                  <rect x="9.5" y="2.5" width="3.5" height="11" rx="1" />
-                </svg>
-                <span>Pause preview</span>
-              </>
-            ) : (
-              <>
-                <svg
-                  className="tt-btn-svg"
-                  viewBox="0 0 16 16"
-                  fill="currentColor"
-                  aria-hidden="true"
-                  width="12"
-                  height="12"
-                >
-                  <path d="M4 2.5a.75.75 0 0 0-1.15-.65L13.2 7.35a.75.75 0 0 1 0 1.3L2.85 14.15A.75.75 0 0 1 1.7 13.5V2.5z" />
-                </svg>
-                <span>Play preview</span>
-              </>
-            )}
+            {playing ? "Pause" : "Play"}
           </button>
-        </aside>
+          <button
+            type="button"
+            className="tt-signal-action-btn"
+            onClick={handleReplay}
+          >
+            Replay
+          </button>
+        </div>
       </div>
-    </div>
+
+      <div className="tt-signal-chart-box">
+        <svg
+          viewBox="0 0 560 205"
+          className="tt-signal-svg"
+          role="img"
+          aria-label={`${series.label} chart at epoch ${epochIndex + 1}: ${series.aName} ${activeValA}${series.unit}${showCompare ? `, ${series.bName} ${activeValB}${series.unit}` : ""}`}
+          tabIndex={0}
+          onPointerMove={handleChartPointer}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowRight") {
+              e.preventDefault();
+              handleSelectEpoch(epochIndex + 1);
+            } else if (e.key === "ArrowLeft") {
+              e.preventDefault();
+              handleSelectEpoch(epochIndex - 1);
+            } else if (e.key === "Home") {
+              e.preventDefault();
+              handleSelectEpoch(0);
+            } else if (e.key === "End") {
+              e.preventDefault();
+              handleSelectEpoch(count - 1);
+            }
+          }}
+        >
+          <defs>
+            <linearGradient id="ttSignalFill" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.22" />
+              <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.0" />
+            </linearGradient>
+          </defs>
+
+          {series.ticks.map((tick) => {
+            const y = yAt(tick, series.domainMin, series.domainMax);
+            return (
+              <g key={tick}>
+                <line
+                  x1={PLOT_LEFT}
+                  x2={PLOT_RIGHT}
+                  y1={y}
+                  y2={y}
+                  className="tt-signal-gridline"
+                />
+                <text
+                  x={PLOT_LEFT - 10}
+                  y={y + 4}
+                  textAnchor="end"
+                  className="tt-signal-axis-text"
+                >
+                  {metric === "accuracy" ? `${tick}%` : tick.toFixed(1)}
+                </text>
+              </g>
+            );
+          })}
+
+          <path
+            d={`${pathA} L${PLOT_RIGHT} ${PLOT_BOTTOM} L${PLOT_LEFT} ${PLOT_BOTTOM} Z`}
+            fill="url(#ttSignalFill)"
+          />
+
+          {showCompare && (
+            <path d={pathB} className="tt-signal-line tt-signal-line-b" />
+          )}
+          <path d={pathA} className="tt-signal-line tt-signal-line-a" />
+
+          <line
+            x1={cursorX}
+            x2={cursorX}
+            y1={PLOT_TOP}
+            y2={PLOT_BOTTOM}
+            className="tt-signal-cursor"
+          />
+
+          {showCompare && (
+            <rect
+              x={cursorX - 4.5}
+              y={yAt(activeValB, series.domainMin, series.domainMax) - 4.5}
+              width="9"
+              height="9"
+              rx="2"
+              className="tt-signal-marker-b"
+            />
+          )}
+
+          <circle
+            cx={cursorX}
+            cy={yAt(activeValA, series.domainMin, series.domainMax)}
+            r="5.5"
+            className="tt-signal-marker-a"
+          />
+
+          {TELEMETRY_DATA.epochs.map((ep, idx) => (
+            <text
+              key={ep}
+              x={xAt(idx, count)}
+              y="198"
+              textAnchor="middle"
+              className={`tt-signal-axis-text${idx === epochIndex ? " is-active" : ""}`}
+            >
+              E{ep}
+            </text>
+          ))}
+        </svg>
+
+        <div className="tt-signal-legend-row">
+          <div className="tt-signal-legend">
+            <span className="tt-legend-item">
+              <span className="tt-legend-swatch is-a" aria-hidden="true" />
+              <span>{series.aName} (solid)</span>
+            </span>
+            {showCompare && (
+              <span className="tt-legend-item">
+                <span className="tt-legend-swatch is-b" aria-hidden="true" />
+                <span>{series.bName} (dashed)</span>
+              </span>
+            )}
+          </div>
+          <span className="tt-signal-hint">Use buttons, slider, or arrows</span>
+        </div>
+      </div>
+
+      <div className="tt-signal-epoch-bar">
+        <div
+          className="tt-signal-epoch-buttons"
+          role="group"
+          aria-label="Select epoch"
+        >
+          {TELEMETRY_DATA.epochs.map((ep, idx) => (
+            <button
+              key={ep}
+              type="button"
+              className="tt-signal-epoch-btn"
+              aria-pressed={epochIndex === idx}
+              onClick={() => handleSelectEpoch(idx)}
+            >
+              E{ep}
+            </button>
+          ))}
+        </div>
+
+        <label className="tt-signal-slider-wrap">
+          <span className="tt-signal-slider-label">
+            Epoch {epochIndex + 1} / {count}
+          </span>
+          <input
+            type="range"
+            min="0"
+            max={count - 1}
+            value={epochIndex}
+            aria-label="Inspect epoch scrubber"
+            onChange={(e) => handleSelectEpoch(Number(e.target.value))}
+          />
+        </label>
+      </div>
+
+      <div className="tt-signal-readouts" aria-live="polite">
+        <div className="tt-readout-cell">
+          <span className="tt-readout-label">EPOCH</span>
+          <strong className="tt-readout-value">
+            {String(epochIndex + 1).padStart(2, "0")} /{" "}
+            {String(count).padStart(2, "0")}
+          </strong>
+        </div>
+        <div className="tt-readout-cell">
+          <span className="tt-readout-label">RESNET-18</span>
+          <strong className="tt-readout-value is-accent">
+            {metric === "accuracy"
+              ? `${activeValA.toFixed(1)}%`
+              : activeValA.toFixed(2)}
+          </strong>
+        </div>
+        {showCompare && (
+          <div className="tt-readout-cell">
+            <span className="tt-readout-label">MOBILENETV2</span>
+            <strong className="tt-readout-value is-amber">
+              {metric === "accuracy"
+                ? `${activeValB.toFixed(1)}%`
+                : activeValB.toFixed(2)}
+            </strong>
+          </div>
+        )}
+        {showCompare && (
+          <div className="tt-readout-cell">
+            <span className="tt-readout-label">DELTA</span>
+            <strong className="tt-readout-value">{formattedDelta}</strong>
+          </div>
+        )}
+      </div>
+
+      <p className="tt-signal-footnote">
+        Illustrative offline sample curves. Open the Workspace to queue real
+        PyTorch runs with 1000ms live cursor polling.
+      </p>
+    </section>
   );
 }

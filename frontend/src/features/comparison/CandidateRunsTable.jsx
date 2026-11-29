@@ -1,5 +1,7 @@
 import React from "react";
 import { Badge, fmt, canShowFinalEvaluation } from "../../components/Common";
+import InfoTooltip from "../../components/InfoTooltip";
+import Sparkline from "../../components/Sparkline";
 
 export default function CandidateRunsTable({
   sortedRuns,
@@ -15,9 +17,6 @@ export default function CandidateRunsTable({
 }) {
   return (
     <>
-      <p className="table-scroll-hint">
-        Scroll horizontally to see every run metric →
-      </p>
       <div
         className="table-wrap table-scroll"
         role="region"
@@ -25,40 +24,54 @@ export default function CandidateRunsTable({
         tabIndex={0}
       >
         <table className="compare-runs-table">
-          <caption>Candidate runs</caption>
+          <caption className="visually-hidden">Candidate runs</caption>
           <thead>
             <tr>
-              {sortColumns.map(([label, accessor], index) => (
+              {sortColumns.map(([label, accessor, info], index) => (
                 <th
                   key={label}
                   scope="col"
                   aria-sort={sort?.index === index ? sort.direction : undefined}
                 >
-                  {accessor ? (
-                    <button
-                      type="button"
-                      className="compare-sort-button"
-                      onClick={() =>
-                        setSort({
-                          index,
-                          direction:
-                            sort?.index === index &&
-                            sort.direction === "ascending"
-                              ? "descending"
-                              : "ascending",
-                        })
-                      }
-                    >
-                      {label}
-                      {sort?.index === index
-                        ? sort.direction === "ascending"
-                          ? " ↑"
-                          : " ↓"
-                        : ""}
-                    </button>
-                  ) : (
-                    label
-                  )}
+                  <span className="compare-th-inner">
+                    {accessor ? (
+                      <button
+                        type="button"
+                        className="compare-sort-button"
+                        onClick={() =>
+                          setSort({
+                            index,
+                            direction:
+                              sort?.index === index &&
+                              sort.direction === "ascending"
+                                ? "descending"
+                                : "ascending",
+                          })
+                        }
+                      >
+                        {label}
+                        {sort?.index === index
+                          ? sort.direction === "ascending"
+                            ? " ↑"
+                            : " ↓"
+                          : ""}
+                      </button>
+                    ) : (
+                      label
+                    )}
+                    {info && (
+                      <InfoTooltip
+                        label={`About ${label}`}
+                        placement={
+                          index >= sortColumns.length - 3
+                            ? "bottom-end"
+                            : "bottom-start"
+                        }
+                      >
+                        {info}
+                      </InfoTooltip>
+                    )}
+                  </span>
                 </th>
               ))}
             </tr>
@@ -107,7 +120,12 @@ export default function CandidateRunsTable({
                 <td>
                   <Badge value={r.latest_decision?.status || "CANDIDATE"} />
                 </td>
-                <td>{fmt(r.best_val_accuracy)}</td>
+                <td>
+                  {r.best_val_accuracy != null && (
+                    <Sparkline metrics={r.metrics} />
+                  )}
+                  {fmt(r.best_val_accuracy)}
+                </td>
                 <td>
                   {canShowFinalEvaluation(r)
                     ? `${fmt(r.final_evaluation.test_accuracy)}%`

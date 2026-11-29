@@ -3,20 +3,101 @@
   --blue: #1683c9;
   --muted: #61717a;
   --border: #d2dade;
-  --mlflow-rail: #202a2f;
-  --mlflow-rail-border: #344047;
+  --mlflow-rail: #11181e;
+  --mlflow-rail-border: #222e38;
   --mlflow-rail-text: #dce4e8;
-  --mlflow-rail-muted: #93a3ac;
-  --mlflow-active: #344851;
+  --mlflow-rail-muted: #8fa0aa;
+  --mlflow-active: #1b2a35;
   --mlflow-link: #1686d2;
 }
 
+.app-shell,
+.app-shell * {
+  scrollbar-width: thin;
+  scrollbar-color: #b7c4cc transparent;
+}
+
+.app-shell *::-webkit-scrollbar,
+html::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.app-shell *::-webkit-scrollbar-track,
+html::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.app-shell *::-webkit-scrollbar-thumb,
+html::-webkit-scrollbar-thumb {
+  background: #c2cfd6;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.app-shell *::-webkit-scrollbar-thumb:hover,
+html::-webkit-scrollbar-thumb:hover {
+  background: #8fa3ae;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.app-shell *::-webkit-scrollbar-corner,
+html::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+.app-shell.theme-dark,
+.app-shell.theme-dark *,
+html:has(.app-shell.theme-dark) {
+  scrollbar-color: #344452 transparent;
+}
+
+html:has(.app-shell.theme-dark),
+html:has(.app-shell.theme-dark) body {
+  background: #0b1014;
+  color-scheme: dark;
+}
+
+.app-shell.theme-dark *::-webkit-scrollbar-thumb,
+html:has(.app-shell.theme-dark)::-webkit-scrollbar-thumb {
+  background: #2d3b47;
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.app-shell.theme-dark *::-webkit-scrollbar-thumb:hover,
+html:has(.app-shell.theme-dark)::-webkit-scrollbar-thumb:hover {
+  background: #465b6d;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
 .app-shell {
+  font-family:
+    "Plus Jakarta Sans",
+    Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+  --tt-canvas: #f3f6f8;
+  --tt-surface: #ffffff;
+  --tt-surface-2: #f8fafb;
+  --tt-border: #d3dce1;
   grid-template-columns: var(--sidebar-width, 244px) minmax(0, 1fr);
   align-items: stretch;
-  background: #f5f7f8;
-  color: #202b30;
+  background: var(--tt-canvas);
+  color: #182227;
   transition: grid-template-columns 160ms ease;
+}
+
+.app-shell code,
+.app-shell pre,
+.app-shell .tabular-nums {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
 .app-shell.sidebar-resizing {
@@ -28,11 +109,24 @@
 }
 
 .app-shell > main {
+  display: flex;
+  flex-direction: column;
   width: auto;
   max-width: none;
   min-width: 0;
-  padding: 20px 24px 28px;
-  background: #f5f7f8;
+  min-height: 100vh;
+  padding: 20px 24px 16px;
+  background-color: #f5f7f8;
+  background-image:
+    radial-gradient(
+      ellipse 70% 45% at 85% 0%,
+      rgba(22, 134, 210, 0.055),
+      transparent 70%
+    ),
+    radial-gradient(rgba(32, 43, 48, 0.06) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    22px 22px;
 }
 
 .app-shell > main > header.page-header {
@@ -294,8 +388,8 @@
 }
 
 .app-shell footer {
-  margin-top: 18px;
-  padding-top: 12px;
+  margin: auto 0 0;
+  padding: 12px 0 0;
   border-top: 1px solid #d0d8dc;
   color: #73828a;
   font-size: 0.67rem;
@@ -303,18 +397,34 @@
 
 .app-shell.theme-dark {
   --blue: #1686d2;
-  --muted: #9baab1;
-  --border: #354248;
-  background: #0f171a;
-  color: #e3eaed;
+  --muted: #93a4ad;
+  --border: #26323d;
+  --tt-canvas: #0b1014;
+  --tt-surface: #131a20;
+  --tt-surface-2: #1a232b;
+  --tt-border: #26323d;
+  --tt-text: #e6edf0;
+  --tt-muted: #93a4ad;
+  background: #0b1014;
+  color: #e6edf0;
 }
 
 .app-shell.theme-dark > main {
-  background: #0f171a;
+  background-color: #0b1014;
+  background-image:
+    radial-gradient(
+      ellipse 70% 45% at 85% 0%,
+      rgba(56, 189, 248, 0.07),
+      transparent 70%
+    ),
+    radial-gradient(rgba(220, 228, 232, 0.05) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    22px 22px;
 }
 
 .app-shell.theme-dark > main > header.page-header {
-  border-bottom-color: #344147;
+  border-bottom-color: #232f39;
 }
 
 .app-shell.theme-dark h1 {
@@ -322,13 +432,13 @@
 }
 
 .app-shell.theme-dark .page-description {
-  color: #a0afb5;
+  color: #93a4ad;
 }
 
 .app-shell.theme-dark .panel {
-  border-color: #344147;
-  background: #202a2f;
-  color: #e0e7ea;
+  border-color: #26323d;
+  background: #131a20;
+  color: #e6edf0;
 }
 
 .app-shell.theme-dark .panel-heading {

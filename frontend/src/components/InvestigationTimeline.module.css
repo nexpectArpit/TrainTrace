@@ -16,10 +16,11 @@
   font-size: 1rem;
 }
 .heading p {
-  max-width: 72ch;
+  max-width: 96ch;
   margin: 0;
   color: var(--tt-muted);
   font-size: 0.82rem;
+  text-wrap: pretty;
 }
 .heading > span {
   flex: 0 0 auto;
@@ -79,6 +80,7 @@
   margin: 7px 0 0;
   font-size: 0.8rem;
   line-height: 1.5;
+  text-wrap: pretty;
 }
 .rationale {
   color: var(--tt-muted);

@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr));
   gap: 0;
-  margin: 16px 0;
+  margin: 0 0 14px;
   border: 1px solid var(--tt-border);
   background: var(--tt-surface);
 }
@@ -34,19 +34,25 @@
   letter-spacing: 0.04em;
 }
 .decision-form {
-  max-width: 860px;
+  width: 100%;
+}
+.decision-status-row {
+  max-width: 300px;
 }
 .decision-form .field {
   margin-bottom: 14px;
 }
 .decision-form textarea {
-  min-height: 86px;
+  min-height: 72px;
 }
-.decision-status-help {
-  max-width: 70ch;
-  margin: 4px 0 16px;
-  color: var(--tt-muted);
-  font-size: 0.81rem;
+.decision-reasoning-details textarea {
+  min-height: 60px;
+}
+.decision-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
 }
 .app-shell .decision-reasoning-details {
   margin: 0 0 16px;
@@ -61,14 +67,14 @@
 }
 .decision-reasoning-details[open] > summary {
   border-bottom: 1px solid var(--tt-border);
+  margin-bottom: 12px;
 }
-.decision-reasoning-details > p {
-  margin: 14px 14px 0;
-  color: var(--tt-muted);
-  font-size: 0.8rem;
+.decision-reasoning-details .grid.two {
+  gap: 12px 16px;
+  margin-bottom: 12px;
 }
-.decision-reasoning-details > .field {
-  margin: 14px;
+.decision-reasoning-details .field {
+  margin-bottom: 0;
 }
 .decision-required-note {
   color: var(--tt-muted);

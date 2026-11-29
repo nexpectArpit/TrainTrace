@@ -1,10 +1,22 @@
 /* Modular Condensed Layout: Unified Metric Strips & Consistent Spacing */
 
-.app-shell .panel {
+.app-shell .panel,
+.app-shell .investigation-columns > .panel {
   padding: 14px 16px;
 }
 
+.app-shell .panel-intro {
+  min-height: 0;
+  margin: 0 0 12px;
+}
+
+.app-shell .investigation-form .field,
+.app-shell .edit-investigation-form .field {
+  margin-bottom: 0;
+}
+
 .app-shell .panel-heading {
+  width: 100%;
   margin-bottom: 10px;
   padding-bottom: 8px;
   border-bottom: 1px solid #dce2e5;
@@ -14,13 +26,44 @@
   border-bottom-color: #2f3b41;
 }
 
+.app-shell .run-config-disclosure,
+.app-shell .investigation-create-disclosure,
+.app-shell .model-registration-disclosure {
+  padding: 0;
+}
+
 .app-shell .run-config-disclosure > summary,
 .app-shell .investigation-create-disclosure > summary,
-.app-shell .model-registration-disclosure > summary,
-.app-shell .compare-filter-panel > summary,
-.app-shell .decision-reasoning-details > summary {
+.app-shell .model-registration-disclosure > summary {
   padding: 12px 16px;
   outline: none;
+}
+
+.app-shell .panel .compare-filter-panel > summary,
+.app-shell .panel .decision-reasoning-details > summary,
+.app-shell .panel .audit-seed-protocol > summary {
+  padding: 10px 0;
+  outline: none;
+}
+
+.app-shell .panel .compare-filter-panel .compare-filter-toolbar,
+.app-shell .panel .compare-filter-panel .compare-advanced-filters,
+.app-shell .panel .decision-reasoning-details > p,
+.app-shell .panel .decision-reasoning-details > .field,
+.app-shell .panel .audit-seed-protocol > p,
+.app-shell .panel .audit-seed-protocol > .field,
+.app-shell .panel .audit-seed-protocol > button {
+  margin-inline: 0;
+}
+
+.app-shell .panel .audit-seed-protocol[open] {
+  padding-bottom: 12px;
+}
+
+.app-shell .run-config-disclosure[open] > summary,
+.app-shell .investigation-create-disclosure[open] > summary,
+.app-shell .model-registration-disclosure[open] > summary {
+  margin-bottom: 0;
 }
 
 .app-shell .run-config-disclosure > .panel,
@@ -129,9 +172,16 @@
 }
 
 .app-shell .training-form .grid,
-.app-shell .training-form .grid-identity {
-  gap: 12px;
-  margin-bottom: 10px;
+.app-shell .training-form .grid-identity,
+.app-shell .investigation-form .grid.two {
+  gap: 12px 16px;
+  margin-bottom: 12px;
+  width: 100%;
+}
+
+.app-shell .investigation-form textarea {
+  min-height: 84px;
+  resize: vertical;
 }
 
 .app-shell .run-disclosure {

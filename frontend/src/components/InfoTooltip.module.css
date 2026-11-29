@@ -69,6 +69,51 @@
   transform: translate(-50%, 0);
 }
 
+.bottom {
+  top: calc(100% + 8px);
+  bottom: auto;
+  transform: translate(-50%, -4px);
+}
+
+.bottomStart {
+  top: calc(100% + 8px);
+  bottom: auto;
+  left: 0;
+  right: auto;
+  transform: translate(0, -4px);
+}
+
+.root:hover .bottomStart,
+.root:has(.trigger:focus-visible) .bottomStart {
+  transform: translate(0, 0);
+}
+
+.bottomEnd {
+  top: calc(100% + 8px);
+  bottom: auto;
+  left: auto;
+  right: 0;
+  transform: translate(0, -4px);
+}
+
+.root:hover .bottomEnd,
+.root:has(.trigger:focus-visible) .bottomStart {
+  top: calc(100% + 8px);
+  bottom: auto;
+  left: 0;
+  right: auto;
+  transform: translate(0, -4px);
+}
+
+.root:hover .bottomStart,
+.root:has(.trigger:focus-visible) .bottomStart {
+  transform: translate(0, 0);
+}
+
+.bottomEnd {
+  transform: translate(0, 0);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tooltip {
     transition: none;

@@ -46,6 +46,35 @@
   .app-shell .live-chart-modal-content {
     animation: modal-pop-in 200ms cubic-bezier(0.22, 1, 0.36, 1);
   }
+
+  .app-shell button:not(:disabled):active {
+    transform: translateY(1px);
+  }
+
+  .app-shell .metric-strip > div,
+  .app-shell .live-training-kpis > div {
+    transition:
+      background-color 150ms ease,
+      border-color 150ms ease;
+  }
+
+  .app-shell tbody tr {
+    transition: background-color 120ms ease;
+  }
+
+  .app-shell .execution-stage-dot.is-pulsing {
+    animation: stage-beacon 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes stage-beacon {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(56, 189, 248, 0);
+  }
 }
 
 @keyframes modal-fade-in {

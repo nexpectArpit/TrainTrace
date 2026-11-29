@@ -1,0 +1,133 @@
+.tt-cmdk-root {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 12vh 16px 24px;
+}
+
+.tt-cmdk-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 16, 20, 0.56);
+  backdrop-filter: blur(3px);
+}
+
+.tt-cmdk-dialog {
+  position: relative;
+  z-index: 1;
+  width: min(680px, 100%);
+  overflow: hidden;
+  border: 1px solid var(--tt-border, #cfd7db);
+  border-radius: 8px;
+  background: var(--tt-surface, #ffffff);
+  color: var(--tt-text, #202b30);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.32);
+}
+
+.tt-cmdk-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--tt-border, #dce2e5);
+  color: var(--tt-muted, #61717a);
+}
+
+.tt-cmdk-input-row input {
+  flex: 1;
+  min-width: 0;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 4px 0 !important;
+  font-size: 0.88rem;
+  color: var(--tt-text, #202b30);
+}
+
+.tt-cmdk-input-row input:focus {
+  outline: none;
+}
+
+.tt-cmdk-esc {
+  padding: 2px 6px;
+  border: 1px solid var(--tt-border, #cfd7db);
+  border-radius: 4px;
+  font-size: 0.65rem;
+  color: var(--tt-muted, #61717a);
+}
+
+.tt-cmdk-list {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+}
+
+.app-shell .tt-cmdk-item {
+  display: grid;
+  grid-template-columns: 88px minmax(110px, 0.7fr) minmax(0, 1.4fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  text-align: left;
+  color: var(--tt-text, #202b30);
+}
+
+.app-shell .tt-cmdk-item.is-active,
+.app-shell .tt-cmdk-item:hover:enabled {
+  background: rgba(22, 134, 210, 0.12);
+}
+
+.tt-cmdk-group {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--tt-muted, #61717a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tt-cmdk-title {
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tt-cmdk-sub {
+  min-width: 0;
+  font-size: 0.72rem;
+  color: var(--tt-muted, #61717a);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tt-cmdk-empty {
+  padding: 18px 14px;
+  text-align: center;
+  color: var(--tt-muted, #61717a);
+  font-size: 0.8rem;
+}
+
+.tt-search-kbd {
+  margin-left: auto;
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  opacity: 0.65;
+  font-size: 0.65rem;
+  font-weight: 600;
+}

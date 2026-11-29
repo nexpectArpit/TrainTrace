@@ -3,12 +3,14 @@
 import json
 import csv
 from io import StringIO
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import PlainTextResponse
 from domain import ExperimentCreate, ExperimentUpdate, DecisionRecord
 from db.database import database
 from snapshot_contracts import decode_config, decode_snapshot
 from services.decision_service import record_decision
+from api.routers.auth import require_auth
+from services.auth_service import is_auth_enabled
 
 router = APIRouter(prefix="/api/v1/experiments", tags=["Investigations"])
 ExperimentCreateSchema = ExperimentCreate
@@ -16,16 +18,26 @@ DecisionRecordSchema = DecisionRecord
 
 
 @router.get("/")
-def list_experiments():
+def list_experiments(user: dict = Depends(require_auth)):
     with database() as c:
-        rows = [dict(r) for r in c.execute("SELECT * FROM experiments ORDER BY created_at DESC,id")]
+        if is_auth_enabled():
+            rows = [
+                dict(r)
+                for r in c.execute(
+                    "SELECT * FROM experiments WHERE user_id=? ORDER BY created_at DESC,id",
+                    (user["id"],),
+                )
+            ]
+        else:
+            rows = [dict(r) for r in c.execute("SELECT * FROM experiments ORDER BY created_at DESC,id")]
     for row in rows:
         row["tags"] = json.loads(row.pop("tags_json", "{}"))
     return {"experiments": rows}
 
 
 @router.post("/", status_code=201)
-def create_experiment_endpoint(payload: ExperimentCreate):
+def create_experiment_endpoint(payload: ExperimentCreate, user: dict = Depends(require_auth)):
+    owner_id = user["id"] if is_auth_enabled() else None
     with database() as c:
         if c.execute("SELECT 1 FROM experiments WHERE id=?", (payload.id,)).fetchone():
             raise HTTPException(409, "Investigation ID already exists")
@@ -35,7 +47,7 @@ def create_experiment_endpoint(payload: ExperimentCreate):
         ):
             raise HTTPException(404, "Parent run not found")
         c.execute(
-            "INSERT INTO experiments(id,name,objective,hypothesis,target_accuracy,target_latency_ms,parent_run_id,tags_json) VALUES(?,?,?,?,?,?,?,?)",
+            "INSERT INTO experiments(id,name,objective,hypothesis,target_accuracy,target_latency_ms,parent_run_id,tags_json,user_id) VALUES(?,?,?,?,?,?,?,?,?)",
             (
                 payload.id,
                 payload.name,
@@ -45,15 +57,22 @@ def create_experiment_endpoint(payload: ExperimentCreate):
                 payload.target_latency_ms,
                 payload.parent_run_id,
                 json.dumps(payload.tags),
+                owner_id,
             ),
         )
     return {"experiment_id": payload.id}
 
 
 @router.get("/{exp_id}")
-def get_experiment_endpoint(exp_id: str):
+def get_experiment_endpoint(exp_id: str, user: dict = Depends(require_auth)):
     with database() as c:
-        row = c.execute("SELECT * FROM experiments WHERE id=?", (exp_id,)).fetchone()
+        if is_auth_enabled():
+            row = c.execute(
+                "SELECT * FROM experiments WHERE id=? AND user_id=?",
+                (exp_id, user["id"]),
+            ).fetchone()
+        else:
+            row = c.execute("SELECT * FROM experiments WHERE id=?", (exp_id,)).fetchone()
     if not row:
         raise HTTPException(404, "Investigation not found")
     result = dict(row)
@@ -62,8 +81,8 @@ def get_experiment_endpoint(exp_id: str):
 
 
 @router.patch("/{exp_id}")
-def edit_experiment(exp_id: str, payload: ExperimentUpdate):
-    get_experiment_endpoint(exp_id)
+def edit_experiment(exp_id: str, payload: ExperimentUpdate, user: dict = Depends(require_auth)):
+    get_experiment_endpoint(exp_id, user)
     with database() as c:
         fields = payload.model_dump(exclude={"tags"})
         if payload.tags is not None:
@@ -72,7 +91,7 @@ def edit_experiment(exp_id: str, payload: ExperimentUpdate):
             "UPDATE experiments SET " + ",".join(f"{k}=?" for k in fields) + " WHERE id=?",
             (*fields.values(), exp_id),
         )
-    return get_experiment_endpoint(exp_id)
+    return get_experiment_endpoint(exp_id, user)
 
 
 @router.get("/{exp_id}/runs/{run_id}/metrics")

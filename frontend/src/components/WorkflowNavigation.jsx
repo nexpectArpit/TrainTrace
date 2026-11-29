@@ -128,7 +128,6 @@ export default function WorkflowNavigation({ workspace }) {
     !experiment?.archived;
   return (
     <nav className="workflow-navigation" aria-label="Next steps">
-      <p role="status">{message}</p>
       <div className="workflow-navigation-actions">
         {back && (
           <button type="button" onClick={() => go(back)}>
@@ -156,7 +155,7 @@ export default function WorkflowNavigation({ workspace }) {
             type="button"
             disabled={busy}
             onClick={() => {
-              branch(run);
+              if (run) branch(run);
               go("Training");
             }}
           >

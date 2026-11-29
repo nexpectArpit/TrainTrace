@@ -17,14 +17,25 @@
 }
 .compare-filter-panel[open] > summary {
   border-bottom: 1px solid var(--tt-border);
+  margin-bottom: 12px;
 }
-.compare-filter-panel .compare-filter-toolbar,
-.compare-filter-panel .compare-advanced-filters {
-  margin: 12px 14px;
+.app-shell .compare-filter-panel .compare-filter-toolbar {
+  margin: 0 0 14px;
+  padding: 0;
+  gap: 12px 16px;
+}
+.app-shell .compare-filter-panel .compare-advanced-filters {
+  margin: 0;
+}
+.app-shell .compare-filter-panel .compare-advanced-filters .grid.four {
+  gap: 12px 16px;
+}
+.app-shell .compare-filter-panel .compare-advanced-filters .field {
+  margin-bottom: 0;
 }
 .compare-advanced-filters h3 {
-  margin: 8px 0 12px;
-  font-size: 0.85rem;
+  margin: 0 0 10px;
+  font-size: 0.82rem;
 }
 .compare-selected-runs button {
   display: inline-flex;
@@ -46,17 +57,40 @@
   margin-left: 6px;
   color: var(--tt-muted);
 }
-.compare-runs-table th:nth-child(n + 6):not(:last-child),
-.compare-runs-table td:nth-child(n + 6):not(:last-child) {
+.compare-runs-table th:nth-child(n + 6),
+.compare-runs-table td:nth-child(n + 6) {
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+.app-shell .panel .table-wrap.table-scroll {
+  border: 1px solid var(--tt-border);
+  border-radius: 6px;
+}
+.compare-runs-table th:first-child,
+.compare-runs-table td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 72px;
+  min-width: 72px;
+  text-align: center;
+  background: var(--tt-surface);
+  border-right: 1px solid var(--tt-border);
+}
+.compare-runs-table thead th:first-child {
+  z-index: 2;
+  background: var(--tt-canvas);
+}
+.compare-runs-table tbody tr:hover td:first-child {
+  background: var(--tt-canvas);
 }
 .compare-runs-table th:nth-child(2),
 .compare-runs-table td:nth-child(2) {
   position: sticky;
-  left: 40px;
+  left: 72px;
   z-index: 1;
   background: var(--tt-surface);
+  border-right: 1px solid var(--tt-border);
 }
 .compare-runs-table thead th:nth-child(2) {
   z-index: 2;
@@ -64,6 +98,15 @@
 }
 .compare-runs-table tbody tr:hover td:nth-child(2) {
   background: var(--tt-canvas);
+}
+.compare-runs-table thead th:hover,
+.compare-runs-table thead th:focus-within {
+  z-index: 20;
+}
+.compare-th-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 .compare-runs-table .compare-sort-button {
   min-height: 0;
@@ -78,6 +121,79 @@
 .compare-runs-table .compare-sort-button:hover {
   color: var(--tt-blue);
   background: transparent;
+}
+.app-shell .checkpoint-picker {
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  border-radius: 6px;
+}
+.app-shell .checkpoint-picker-actions .link {
+  padding: 4px 8px;
+  border-radius: 4px;
+  text-decoration: none;
+}
+.app-shell .compare-evidence-inspector {
+  margin-top: 16px;
+}
+.app-shell .compare-evidence-inspector > summary {
+  padding: 10px 0;
+  font-weight: 650;
+}
+.compare-inspector-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0 12px;
+}
+.compare-inspector-tabs,
+.compare-inspector-mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.compare-inspector-json {
+  max-height: 360px;
+  overflow: auto;
+  margin: 0;
+}
+.app-shell .compare-evidence-inspector tbody th {
+  background: transparent;
+  color: var(--tt-text);
+}
+.compare-scoreboard {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.compare-score-card {
+  display: grid;
+  gap: 3px;
+  padding: 10px 14px;
+  border: 1px solid var(--tt-border);
+  border-radius: 6px;
+  background: var(--tt-canvas);
+}
+.compare-score-card small {
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--tt-muted);
+}
+.compare-score-card strong {
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--tt-text);
+}
+.compare-score-card span {
+  font-size: 0.75rem;
+  color: var(--tt-blue, #38bdf8);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 @media (max-width: 760px) {
   .compare-runs-table th:nth-child(2),

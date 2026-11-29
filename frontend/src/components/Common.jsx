@@ -300,11 +300,19 @@ export function Select({
     </label>
   );
 }
-export function Panel({ title, children, action, headingId }) {
+export function Panel({ title, children, action, headingId, info }) {
   return (
     <section className="panel">
       <div className="panel-heading">
-        <h2 id={headingId}>{title}</h2>
+        <h2 id={headingId}>
+          {title}
+          {info && (
+            <>
+              {" "}
+              <InfoTooltip label={`About ${title}`}>{info}</InfoTooltip>
+            </>
+          )}
+        </h2>
         {action}
       </div>
       {children}
