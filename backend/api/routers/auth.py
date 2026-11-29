@@ -96,7 +96,14 @@ def me_endpoint(request: Request):
 def update_profile_endpoint(payload: ProfileUpdateRequest, request: Request):
     user = require_auth(request)
     if user["id"] == "local":
-        return {"user": {**user, "name": payload.name or user["name"], "role": payload.role, "bio": payload.bio}}
+        return {
+            "user": {
+                **user,
+                "name": payload.name or user["name"],
+                "role": payload.role,
+                "bio": payload.bio,
+            }
+        }
     updated = update_user_profile(user["id"], payload.name, payload.role, payload.bio)
     return {"user": updated}
 
@@ -161,4 +168,3 @@ def google_callback_endpoint(
     redirect = RedirectResponse(f"{origin}{next_path}", status_code=302)
     _set_session_cookie(redirect, token)
     return redirect
-

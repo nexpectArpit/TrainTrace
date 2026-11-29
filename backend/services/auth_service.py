@@ -48,9 +48,7 @@ def _hash_token(token: str) -> str:
 
 def hash_password(password: str) -> str:
     salt = secrets.token_bytes(16)
-    dk = hashlib.scrypt(
-        password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1, dklen=32
-    )
+    dk = hashlib.scrypt(password.encode("utf-8"), salt=salt, n=2**14, r=8, p=1, dklen=32)
     return f"scrypt${salt.hex()}${dk.hex()}"
 
 
@@ -111,9 +109,7 @@ def register_user(email: str, password: str, name: str) -> dict:
     user_id = f"usr_{uuid4().hex[:16]}"
     pw_hash = hash_password(password)
     with database() as c:
-        if c.execute(
-            "SELECT 1 FROM users WHERE email=?", (normalized,)
-        ).fetchone():
+        if c.execute("SELECT 1 FROM users WHERE email=?", (normalized,)).fetchone():
             raise ValueError("An account with this email already exists.")
         c.execute(
             "INSERT INTO users(id,email,name,password_hash,provider) VALUES(?,?,?,?,?)",
@@ -128,9 +124,7 @@ def authenticate_user(email: str, password: str) -> dict | None:
     if not normalized or not password:
         return None
     with database() as c:
-        row = c.execute(
-            "SELECT * FROM users WHERE email=?", (normalized,)
-        ).fetchone()
+        row = c.execute("SELECT * FROM users WHERE email=?", (normalized,)).fetchone()
     if not row or not verify_password(password, row["password_hash"]):
         return None
     return _public_user(row)
@@ -154,26 +148,20 @@ def upsert_google_user(
                 "WHERE id=?",
                 (google_sub, clean_name, avatar_url, row["id"]),
             )
-            updated = c.execute(
-                "SELECT * FROM users WHERE id=?", (row["id"],)
-            ).fetchone()
+            updated = c.execute("SELECT * FROM users WHERE id=?", (row["id"],)).fetchone()
             return _public_user(updated)
         user_id = f"usr_{uuid4().hex[:16]}"
         c.execute(
             "INSERT INTO users(id,email,name,google_sub,avatar_url,provider) VALUES(?,?,?,?,?,?)",
             (user_id, normalized, clean_name, google_sub, avatar_url, "google"),
         )
-        created = c.execute(
-            "SELECT * FROM users WHERE id=?", (user_id,)
-        ).fetchone()
+        created = c.execute("SELECT * FROM users WHERE id=?", (user_id,)).fetchone()
     return _public_user(created)
 
 
 def create_session(user_id: str) -> str:
     token = secrets.token_urlsafe(32)
-    expires = (
-        datetime.now(timezone.utc) + timedelta(days=SESSION_TTL_DAYS)
-    ).isoformat()
+    expires = (datetime.now(timezone.utc) + timedelta(days=SESSION_TTL_DAYS)).isoformat()
     with database() as c:
         c.execute(
             "INSERT INTO sessions(token_hash,user_id,expires_at) VALUES(?,?,?)",
@@ -241,9 +229,7 @@ def verify_oauth_state(state: str | None) -> str | None:
         return None
     sig, ts_str, nonce, next_path = parts
     payload = f"{ts_str}.{nonce}.{next_path}"
-    expected = hmac.new(
-        _auth_secret(), payload.encode("utf-8"), hashlib.sha256
-    ).hexdigest()
+    expected = hmac.new(_auth_secret(), payload.encode("utf-8"), hashlib.sha256).hexdigest()
     if not hmac.compare_digest(sig, expected):
         return None
     try:
@@ -311,4 +297,3 @@ def exchange_google_code(code: str) -> dict:
         name=profile.get("name") or email.split("@", 1)[0],
         avatar_url=profile.get("picture"),
     )
-

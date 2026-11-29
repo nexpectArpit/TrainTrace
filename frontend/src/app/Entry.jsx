@@ -46,7 +46,11 @@ export default function Entry() {
         setAuthEnabled(Boolean(status.auth_enabled));
         setGoogleConfigured(Boolean(status.google_configured));
         if (!status.auth_enabled) {
-          setUser({ id: "local", name: "Local User", email: "local@traintrace.local" });
+          setUser({
+            id: "local",
+            name: "Local User",
+            email: "local@traintrace.local",
+          });
           return;
         }
         try {
@@ -106,7 +110,11 @@ export default function Entry() {
     return (
       <LoginScreen
         googleConfigured={googleConfigured}
-        nextPath={location.pathname === "/dashboard/login" ? "/dashboard/investigations" : location.pathname}
+        nextPath={
+          location.pathname === "/dashboard/login"
+            ? "/dashboard/investigations"
+            : location.pathname
+        }
         onSuccess={(signedInUser) => {
           setUser(signedInUser);
           if (location.pathname === "/dashboard/login") {

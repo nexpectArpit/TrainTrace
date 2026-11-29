@@ -124,8 +124,7 @@ html:has(.tt-landing.tt-light) body {
 }
 
 .tt-utility-tag {
-  font-family:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.05em;
@@ -346,8 +345,7 @@ html:has(.tt-landing.tt-light) body {
 }
 
 .tt-kicker {
-  font-family:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.08em;
@@ -448,8 +446,7 @@ html:has(.tt-landing.tt-light) body {
   border-radius: 999px !important;
   background: var(--tt-surface-raised) !important;
   color: var(--tt-ink-soft) !important;
-  font-family:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11.5px !important;
   font-weight: 500 !important;
   cursor: pointer;
@@ -568,8 +565,7 @@ html:has(.tt-landing.tt-light) body {
 }
 
 .tt-wb-section-meta {
-  font-family:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11.5px;
   color: var(--tt-ink-faint);
 }
@@ -643,8 +639,7 @@ html:has(.tt-landing.tt-light) body {
 }
 
 .tt-action-step {
-  font-family:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
   font-weight: 700;
   color: var(--tt-ink-faint);
@@ -723,8 +718,7 @@ html:has(.tt-landing.tt-light) body {
 }
 
 .tt-mono-cell {
-  font-family:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 12px;
   color: var(--tt-ink-faint);
   width: 34px;
@@ -736,8 +730,7 @@ html:has(.tt-landing.tt-light) body {
 }
 
 .tt-run-id {
-  font-family:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11.5px;
   color: var(--tt-ink-faint);
 }
@@ -748,8 +741,7 @@ html:has(.tt-landing.tt-light) body {
 }
 
 .tt-acc-cell {
-  font-family:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-weight: 700;
   color: var(--tt-navy);
 }
@@ -760,8 +752,7 @@ html:has(.tt-landing.tt-light) body {
   border-radius: 6px;
   border: 1px solid var(--tt-border-strong);
   background: var(--tt-surface-alt);
-  font-family:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11px;
   color: var(--tt-ink-soft);
   white-space: nowrap;
@@ -800,8 +791,7 @@ html:has(.tt-landing.tt-light) body {
 }
 
 .tt-live-tag {
-  font-family:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10.5px;
   font-weight: 600;
   padding: 2px 8px;
@@ -834,8 +824,7 @@ html:has(.tt-landing.tt-light) body {
 }
 
 .tt-feed-code {
-  font-family:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 11.5px;
   font-weight: 700;
   color: var(--tt-blue);
@@ -966,8 +955,7 @@ html:has(.tt-landing.tt-light) body {
 }
 
 .tt-faq-icon {
-  font-family:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 16px;
   color: var(--tt-blue);
   flex-shrink: 0;
@@ -1085,8 +1073,7 @@ html:has(.tt-landing.tt-light) body {
 
 .tt-footer-card-kicker {
   display: block;
-  font-family:
-    "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.08em;

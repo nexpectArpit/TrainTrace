@@ -29,7 +29,9 @@ def list_experiments(user: dict = Depends(require_auth)):
                 )
             ]
         else:
-            rows = [dict(r) for r in c.execute("SELECT * FROM experiments ORDER BY created_at DESC,id")]
+            rows = [
+                dict(r) for r in c.execute("SELECT * FROM experiments ORDER BY created_at DESC,id")
+            ]
     for row in rows:
         row["tags"] = json.loads(row.pop("tags_json", "{}"))
     return {"experiments": rows}

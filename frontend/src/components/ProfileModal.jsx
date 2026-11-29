@@ -52,7 +52,13 @@ export function UserAvatar({ user, size = 36 }) {
   );
 }
 
-export default function ProfileModal({ open, onClose, user, onUserUpdated, onLogout }) {
+export default function ProfileModal({
+  open,
+  onClose,
+  user,
+  onUserUpdated,
+  onLogout,
+}) {
   const [cloudStatus, setCloudStatus] = useState(null);
   const [profileName, setProfileName] = useState(user?.name || "");
   const [profileRole, setProfileRole] = useState(user?.role || "");
@@ -249,17 +255,28 @@ export default function ProfileModal({ open, onClose, user, onUserUpdated, onLog
           </p>
 
           {message && (
-            <div className="notice" role="status" style={{ marginBottom: "12px" }}>
+            <div
+              className="notice"
+              role="status"
+              style={{ marginBottom: "12px" }}
+            >
               {message}
             </div>
           )}
           {error && (
-            <div className="error" role="alert" style={{ marginBottom: "12px" }}>
+            <div
+              className="error"
+              role="alert"
+              style={{ marginBottom: "12px" }}
+            >
               {error}
             </div>
           )}
 
-          <form onSubmit={handleSaveKaggle} style={{ display: "grid", gap: "12px" }}>
+          <form
+            onSubmit={handleSaveKaggle}
+            style={{ display: "grid", gap: "12px" }}
+          >
             <label className="field">
               <span
                 style={{
@@ -358,7 +375,9 @@ export default function ProfileModal({ open, onClose, user, onUserUpdated, onLog
             <button
               type="submit"
               className="primary"
-              disabled={busy || (!token.trim() && (!username.trim() || !key.trim()))}
+              disabled={
+                busy || (!token.trim() && (!username.trim() || !key.trim()))
+              }
             >
               {busy ? "Verifying..." : "Save & Verify Kaggle Key"}
             </button>

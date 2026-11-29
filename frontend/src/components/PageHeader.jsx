@@ -37,9 +37,7 @@ export default function PageHeader({
               whiteSpace: "nowrap",
             }}
           >
-            {workspace.online
-              ? "Backend Online"
-              : "Waking backend (~40s)..."}
+            {workspace.online ? "Backend Online" : "Waking backend (~40s)..."}
           </span>
         )}
         {workspace && <WorkspaceContext workspace={workspace} inline />}

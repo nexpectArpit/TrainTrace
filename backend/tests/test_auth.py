@@ -19,7 +19,11 @@ def test_auth_lifecycle_and_route_protection(client, monkeypatch):
 
     reg = client.post(
         "/api/v1/auth/register",
-        json={"email": "Researcher@Example.com", "password": "strong-password-123", "name": "Arpit"},
+        json={
+            "email": "Researcher@Example.com",
+            "password": "strong-password-123",
+            "name": "Arpit",
+        },
     )
     assert reg.status_code == 201
     assert reg.json()["user"]["email"] == "researcher@example.com"
@@ -124,4 +128,3 @@ def test_google_oauth_flow(client, monkeypatch):
         json={"email": "other@example.com", "password": "strong-password-123", "name": "Other"},
     )
     assert client.get("/api/v1/experiments/").json()["experiments"] == []
-

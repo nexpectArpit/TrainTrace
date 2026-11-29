@@ -110,7 +110,11 @@ def init_db():
                 "audit_id": "TEXT REFERENCES audits(id)",
             },
             "decisions": {"details_json": "TEXT", "evidence_json": "TEXT"},
-            "models": {"manifest_json": "TEXT", "sha256": "TEXT", "user_id": "TEXT REFERENCES users(id)"},
+            "models": {
+                "manifest_json": "TEXT",
+                "sha256": "TEXT",
+                "user_id": "TEXT REFERENCES users(id)",
+            },
             "epoch_metrics": {"learning_rate": "REAL"},
             "users": {"role": "TEXT NOT NULL DEFAULT ''", "bio": "TEXT NOT NULL DEFAULT ''"},
         }
