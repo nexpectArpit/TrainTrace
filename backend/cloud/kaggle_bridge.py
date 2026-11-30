@@ -58,7 +58,7 @@ def execute_remote_kaggle_run(payload: dict[str, Any], job_id: str, check_cancel
             c.execute("INSERT INTO events(run_id, message) VALUES(?,?)", (run_id, message))
 
     if check_cancelled and check_cancelled():
-        from core.trainer import TrainingStopped
+        from core.exceptions import TrainingStopped
 
         raise TrainingStopped("Stopped before cloud execution")
 
@@ -101,7 +101,7 @@ def execute_remote_kaggle_run(payload: dict[str, Any], job_id: str, check_cancel
 
     while True:
         if check_cancelled and check_cancelled():
-            from core.trainer import TrainingStopped
+            from core.exceptions import TrainingStopped
 
             log_event(
                 f"TrainTrace stopped monitoring this run. Kaggle kernel {kernel_id} may still be running; stop it on Kaggle."

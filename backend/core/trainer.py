@@ -16,10 +16,7 @@ import numpy as np
 import torch
 from config import ARTIFACTS_DIR, get_default_device
 from storage import contained
-
-
-class TrainingStopped(Exception):
-    pass
+from core.exceptions import TrainingStopped
 
 
 def train_one_epoch(

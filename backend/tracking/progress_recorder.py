@@ -5,7 +5,7 @@ import time
 
 import torch
 
-from core.trainer import TrainingStopped
+from core.exceptions import TrainingStopped
 from db.database import database
 from tracking.metrics_export import append_metrics_csv
 

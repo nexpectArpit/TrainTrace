@@ -15,7 +15,8 @@ from core.dataset import (
     dataset_spec,
     preprocessing_contract,
 )
-from core.trainer import Trainer, TrainingStopped
+from core.trainer import Trainer
+from core.exceptions import TrainingStopped
 from db.database import database
 from storage import record_artifact, write_json, sha256, run_artifact_path, find_run_artifact
 from snapshot_contracts import encode_snapshot

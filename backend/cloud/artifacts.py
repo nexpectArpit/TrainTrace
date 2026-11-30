@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -106,7 +105,6 @@ def ingest_completed_run(kernel_id: str, run_id: str, set_run_state, log_event) 
         stored_paths[filename] = target
 
     checkpoint_path = stored_paths[f"{run_id}_best_checkpoint.pt"]
-    chk_sha = sha256(checkpoint_path)
     write_json(run_id, "cloud_summary", summary)
     remote_split_hash = summary.get("split_sha256")
     split_path = stored_paths[f"{run_id}_split.json"]
@@ -123,31 +121,24 @@ def ingest_completed_run(kernel_id: str, run_id: str, set_run_state, log_event) 
     write_json(run_id, "dataset", dataset_snapshot)
     write_json(run_id, "environment", environment_snapshot)
 
-    import torch
-
-    checkpoint_data = torch.load(checkpoint_path, map_location="cpu", weights_only=True)
-    if checkpoint_data.get("run_id") != run_id or checkpoint_data.get("epoch") != summary.get(
-        "best_epoch"
-    ):
+    if summary.get("run_id") != run_id or summary.get("best_epoch") not in {
+        epoch["epoch"] for epoch in history
+    }:
         raise RuntimeError("Kaggle best checkpoint identity does not match its run summary")
-    model_state = checkpoint_data.get("model_state_dict", {})
-    parameter_count = sum(
-        value.numel() for value in model_state.values() if hasattr(value, "numel")
-    )
-    state_digest = hashlib.sha256()
-    for name, tensor in sorted(model_state.items()):
-        value = tensor.detach().cpu().contiguous()
-        state_digest.update(name.encode())
-        state_digest.update(str(value.dtype).encode())
-        state_digest.update(str(tuple(value.shape)).encode())
-        state_digest.update(value.reshape(-1).view(torch.uint8).numpy().tobytes())
+    checkpoint_sha = sha256(checkpoint_path)
+    if checkpoint_sha != summary.get("best_checkpoint_sha256"):
+        raise RuntimeError("Kaggle best checkpoint failed its recorded SHA-256 integrity check")
+    model_state_sha = summary.get("model_state_sha256")
+    parameter_count = summary.get("parameter_count")
+    if not model_state_sha or not isinstance(parameter_count, int) or parameter_count <= 0:
+        raise RuntimeError("Kaggle output is missing best model state integrity metadata")
 
     validation = {
         "metric_set": "validation",
         "validation_accuracy": summary.get("best_val_acc"),
         "validation_loss": summary.get("best_val_loss"),
-        "checkpoint_sha256": chk_sha,
-        "model_state_sha256": state_digest.hexdigest(),
+        "checkpoint_sha256": checkpoint_sha,
+        "model_state_sha256": model_state_sha,
         "checkpoint_epoch": summary.get("best_epoch"),
         "parameter_count": parameter_count,
         "model_size_bytes": checkpoint_path.stat().st_size,

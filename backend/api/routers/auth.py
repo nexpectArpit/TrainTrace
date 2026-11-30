@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import hmac
+import json
 from urllib.parse import urlencode
 
 from fastapi import APIRouter, HTTPException, Query, Request, Response
@@ -74,8 +76,34 @@ def require_auth(request: Request) -> dict:
     token = request.cookies.get(SESSION_COOKIE_NAME)
     user = get_user_by_session(token)
     if not user:
+        if _valid_runner_callback(request):
+            return {"id": "kaggle-runner", "provider": "runner"}
         raise HTTPException(401, "Authentication required")
     return user
+
+
+def _valid_runner_callback(request: Request) -> bool:
+    """Authenticate only the two server-to-server Kaggle telemetry callbacks."""
+    if request.method != "POST" or not request.url.path.endswith(
+        ("/telemetry", "/epoch-telemetry")
+    ):
+        return False
+    supplied = request.headers.get("X-TrainTrace-Callback-Token", "")
+    if not supplied:
+        return False
+    run_id = request.url.path.rstrip("/").split("/")[-2]
+    from db.database import database
+
+    with database() as conn:
+        row = conn.execute("SELECT payload,status,kind FROM jobs WHERE id=?", (run_id,)).fetchone()
+    if not row or row["status"] != "RUNNING" or row["kind"] != "kaggle_train":
+        return False
+    try:
+        payload = json.loads(row["payload"])
+    except (TypeError, ValueError):
+        return False
+    expected = payload.get("_callback_token") if isinstance(payload, dict) else None
+    return bool(expected and hmac.compare_digest(str(expected), supplied))
 
 
 @router.get("/status")

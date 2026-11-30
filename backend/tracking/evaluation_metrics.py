@@ -4,7 +4,7 @@ import time
 
 import torch
 
-from core.trainer import TrainingStopped
+from core.exceptions import TrainingStopped
 
 
 def evaluate_candidate(model, loader, device, cancel=None, num_classes=10):

@@ -33,8 +33,10 @@ exec(
 
 RUN_ID = CONFIG["run_id"]
 CALLBACK_URL = (__TT_CALLBACK_URL__ or os.environ.get("TRAINTRACE_CALLBACK_URL", "")).rstrip("/")
+CALLBACK_TOKEN = __TT_CALLBACK_TOKEN__ or os.environ.get("TRAINTRACE_CALLBACK_TOKEN", "")
 OUTPUT_DIR = Path("/kaggle/working")
-DATA_DIR = OUTPUT_DIR / "data"
+# Keep downloaded datasets outside Kaggle's exported output bundle.
+DATA_DIR = Path("/kaggle/temp/traintrace-data")
 OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
 DATASET_CATALOG = {
@@ -150,6 +152,19 @@ def hash_file(path):
     return digest.hexdigest()
 
 
+def state_fingerprint(state_dict):
+    digest = hashlib.sha256()
+    parameter_count = 0
+    for name, tensor in sorted(state_dict.items()):
+        value = tensor.detach().cpu().contiguous()
+        digest.update(name.encode())
+        digest.update(str(value.dtype).encode())
+        digest.update(str(tuple(value.shape)).encode())
+        digest.update(value.reshape(-1).view(torch.uint8).numpy().tobytes())
+        parameter_count += value.numel()
+    return digest.hexdigest(), parameter_count
+
+
 def gpu_metrics(query_smi=True):
     values = {
         "gpu_utilization_pct": None,
@@ -213,12 +228,17 @@ def post_telemetry(path, payload):
         request = urllib.request.Request(
             f"{CALLBACK_URL}/api/v1/runs/{RUN_ID}/{path}",
             data=json.dumps(payload, allow_nan=False).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
+            headers={
+                "Content-Type": "application/json",
+                **({"X-TrainTrace-Callback-Token": CALLBACK_TOKEN} if CALLBACK_TOKEN else {}),
+            },
         )
         urllib.request.urlopen(request, timeout=1.0).close()
     except Exception as exc:
+        status_code = getattr(exc, "code", None)
         print(
-            f"TrainTrace callback unavailable ({type(exc).__name__}); stdout telemetry remains enabled.",
+            f"TrainTrace callback unavailable ({type(exc).__name__}"
+            f"{f' HTTP {status_code}' if status_code else ''}); stdout telemetry remains enabled.",
             flush=True,
         )
 
@@ -382,6 +402,8 @@ def main():
     progress = []
     best_val_accuracy = -1.0
     best_epoch = None
+    best_model_state_sha256 = None
+    best_parameter_count = 0
     best_path = OUTPUT_DIR / f"{RUN_ID}_best_checkpoint.pt"
     last_path = OUTPUT_DIR / f"{RUN_ID}_last_checkpoint.pt"
     total_start = time.perf_counter()
@@ -453,14 +475,16 @@ def main():
             "epoch": epoch,
             "run_id": RUN_ID,
             "model_state_dict": model.state_dict(),
-            "optimizer_state_dict": optimizer.state_dict(),
             "config": CONFIG,
         }
-        torch.save(checkpoint, last_path)
+        torch.save({**checkpoint, "optimizer_state_dict": optimizer.state_dict()}, last_path)
         if val_accuracy > best_val_accuracy:
             best_val_accuracy = val_accuracy
             best_epoch = epoch
             torch.save(checkpoint, best_path)
+            best_model_state_sha256, best_parameter_count = state_fingerprint(
+                model.state_dict()
+            )
         print(
             f"Epoch {epoch}/{epochs}: train loss={train_loss:.4f} acc={train_accuracy:.2f}% "
             f"val loss={val_loss:.4f} acc={val_accuracy:.2f}% time={epoch_metrics['epoch_time_sec']:.2f}s",
@@ -568,6 +592,9 @@ def main():
         "best_val_acc": best_val_accuracy,
         "best_val_loss": history[best_epoch - 1]["val_loss"],
         "best_epoch": best_epoch,
+        "best_checkpoint_sha256": hash_file(best_path),
+        "model_state_sha256": best_model_state_sha256,
+        "parameter_count": best_parameter_count,
         "total_training_time_sec": time.perf_counter() - total_start,
         "epochs_completed": len(history),
         "history": history,

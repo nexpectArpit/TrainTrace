@@ -1,6 +1,7 @@
 """Durable admission and scheduling shared by training and scientific audits."""
 
 import json
+import secrets
 from uuid import uuid4
 from db.database import database
 from config import ARTIFACTS_DIR
@@ -100,9 +101,14 @@ def submit_run(config):
             queue_message = "Queued for the single local worker."
 
         insert_run(c, payload)
+        job_payload = dict(payload)
+        if execution_target == "kaggle":
+            # Store the callback credential only with the private worker job,
+            # not in the run's public configuration snapshot.
+            job_payload["_callback_token"] = secrets.token_urlsafe(32)
         c.execute(
             "INSERT INTO jobs(id,kind,payload) VALUES(?,?,?)",
-            (config.run_id, job_kind, json.dumps(payload)),
+            (config.run_id, job_kind, json.dumps(job_payload)),
         )
     return {
         "job_id": config.run_id,

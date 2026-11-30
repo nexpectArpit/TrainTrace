@@ -1,4 +1,5 @@
 from urllib.parse import parse_qs, urlparse
+import json
 
 
 class _MockResponse:
@@ -128,3 +129,48 @@ def test_google_oauth_flow(client, monkeypatch):
         json={"email": "other@example.com", "password": "strong-password-123", "name": "Other"},
     )
     assert client.get("/api/v1/experiments/").json()["experiments"] == []
+
+
+def test_kaggle_callbacks_accept_only_the_active_run_token(client, config, monkeypatch):
+    monkeypatch.setenv("TRAINTRACE_AUTH_ENABLED", "1")
+    from db.database import database
+    from jobs import submit_run
+
+    submit_run(config)
+    callback_token = "run-scoped-test-token"
+    with database() as conn:
+        row = conn.execute("SELECT payload FROM jobs WHERE id=?", (config.run_id,)).fetchone()
+        job_payload = json.loads(row["payload"])
+        job_payload["_callback_token"] = callback_token
+        conn.execute(
+            "UPDATE jobs SET kind='kaggle_train',status='RUNNING',payload=? WHERE id=?",
+            (json.dumps(job_payload), config.run_id),
+        )
+
+    endpoint = f"/api/v1/runs/{config.run_id}/telemetry"
+    metric = {
+        "epoch": 1,
+        "batch_idx": 1,
+        "total_batches": 2,
+        "batch_loss": 0.5,
+        "running_acc": 50.0,
+        "samples_per_sec": 10.0,
+        "device_memory_mb": 12.0,
+    }
+    assert client.post(endpoint, json=metric).status_code == 401
+    assert (
+        client.post(
+            endpoint,
+            json=metric,
+            headers={"X-TrainTrace-Callback-Token": "wrong-token"},
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            endpoint,
+            json=metric,
+            headers={"X-TrainTrace-Callback-Token": callback_token},
+        ).status_code
+        == 200
+    )

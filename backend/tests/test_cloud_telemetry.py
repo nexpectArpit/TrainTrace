@@ -4,8 +4,17 @@ import json
 import time
 
 from cloud.telemetry import ingest_kernel_logs
+from cloud.kernel import generate_kernel_code
 from db.database import database
 from jobs import submit_run
+
+
+def test_kernel_callback_token_is_not_serialized_into_model_config(config):
+    payload = {**config.model_dump(), "_callback_token": "test-run-callback-secret"}
+    source = generate_kernel_code(payload)
+    compile(source, "generated_train.py", "exec")
+    assert source.count("test-run-callback-secret") == 1
+    assert "_callback_token" not in source
 
 
 def test_kaggle_markers_persist_progress_and_report_invalid_payload(config):

@@ -56,17 +56,17 @@ def claim():
 
 
 def work(job):
-    import torch
-
     # Job subprocesses may load newer tracking code than a long-lived API process.
     # Apply pending additive migrations before the first training batch writes data.
     init_db()
-    torch.set_num_threads(int(os.getenv("TRAINTRACE_CPU_THREADS", "4")))
-    from core.trainer import TrainingStopped
+    from core.exceptions import TrainingStopped
 
     try:
         payload = json.loads(job["payload"])
         if job["kind"] == "train":
+            import torch
+
+            torch.set_num_threads(int(os.getenv("TRAINTRACE_CPU_THREADS", "4")))
             from tracking.tracker import execute_run
 
             execute_run(payload, job["id"])
@@ -82,10 +82,16 @@ def work(job):
 
             execute_remote_kaggle_run(payload, job["id"], check_cancelled=check_cancel)
         elif job["kind"] == "audit":
+            import torch
+
+            torch.set_num_threads(int(os.getenv("TRAINTRACE_CPU_THREADS", "4")))
             from tracking.evaluator import execute_audit
 
             execute_audit(payload, job["id"])
         elif job["kind"] == "final_evaluation":
+            import torch
+
+            torch.set_num_threads(int(os.getenv("TRAINTRACE_CPU_THREADS", "4")))
             from tracking.evaluator import execute_final_evaluation
 
             execute_final_evaluation(payload, job["id"])

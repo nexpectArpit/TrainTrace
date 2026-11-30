@@ -13,7 +13,7 @@ from tracking.tracker import (
     event,
 )
 from tracking.evaluation_metrics import evaluate_candidate, benchmark_model_latency
-from core.trainer import TrainingStopped
+from core.exceptions import TrainingStopped
 from core.dataset import get_test_dataloader, dataset_spec
 from core.models import get_model_by_name
 from config import DATA_DIR, get_default_device

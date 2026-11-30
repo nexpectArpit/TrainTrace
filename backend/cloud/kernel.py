@@ -18,7 +18,8 @@ def generate_kernel_code(config: dict[str, Any]) -> str:
     template = Path(__file__).with_name("kaggle_runner.py").read_text()
     model_source = (BASE_DIR / "core" / "models.py").read_text()
     dataset_contract_source = (BASE_DIR / "core" / "dataset_contract.py").read_text()
-    config_json = json.dumps(config, allow_nan=False)
+    runtime_config = {key: value for key, value in config.items() if key != "_callback_token"}
+    config_json = json.dumps(runtime_config, allow_nan=False)
     source_hashes = {
         str(path.relative_to(BASE_DIR)): hashlib.sha256(path.read_bytes()).hexdigest()
         for path in sorted(BASE_DIR.rglob("*.py"))
@@ -48,6 +49,7 @@ def generate_kernel_code(config: dict[str, Any]) -> str:
         .replace("__TT_GIT_COMMIT__", repr(git_commit))
         .replace("__TT_GIT_DIRTY__", repr(git_dirty))
         .replace("__TT_CALLBACK_URL__", repr(callback_url))
+        .replace("__TT_CALLBACK_TOKEN__", repr(config.get("_callback_token", "")))
     )
 
 

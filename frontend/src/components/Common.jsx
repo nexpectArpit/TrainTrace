@@ -328,5 +328,12 @@ export function Json({ data, label = "View stored evidence" }) {
   );
 }
 
-export const formatTime = (value) =>
-  value ? new Date(value.replace(" ", "T") + "Z").toLocaleString() : "Unknown";
+export const formatTime = (value) => {
+  if (!value) return "Unknown";
+  const normalized = value.replace(" ", "T").replace(/([+-]\d{2})$/, "$1:00");
+  const timestamp = /(?:Z|[+-]\d{2}:\d{2})$/i.test(normalized)
+    ? normalized
+    : `${normalized}Z`;
+  const date = new Date(timestamp);
+  return Number.isNaN(date.getTime()) ? "Unknown time" : date.toLocaleString();
+};
