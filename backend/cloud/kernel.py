@@ -83,11 +83,14 @@ def dispatch_kaggle_run(config: dict[str, Any]) -> dict[str, Any]:
         json.dump(metadata, f, indent=2)
 
     # Push to Kaggle API
-    api.kernels_push(str(staging_dir))
+    response = api.kernels_push(str(staging_dir))
 
     return {
         "status": "DISPATCHED",
         "kernel_id": f"{username}/{kernel_slug}",
+        # Kaggle's cancel-session endpoint accepts the version number returned
+        # by the same push request as its kernel session identifier.
+        "kernel_session_id": int(response.version_number or 0) or None,
         "username": username,
         "run_id": run_id,
         "staging_dir": str(staging_dir),

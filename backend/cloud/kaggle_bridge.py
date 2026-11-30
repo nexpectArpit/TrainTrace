@@ -39,6 +39,20 @@ def get_kaggle_run_status(kernel_id: str) -> dict[str, Any]:
         return {"status": normalized, "error": error, "kernel_id": kernel_id}
 
 
+def cancel_kaggle_session(session_id: int) -> None:
+    """Request cancellation of a Kaggle notebook session by its session ID."""
+    from kagglesdk.kernels.types.kernels_api_service import ApiCancelKernelSessionRequest
+
+    api, _ = get_authenticated_api()
+    request = ApiCancelKernelSessionRequest()
+    request.kernel_session_id = int(session_id)
+    with api.build_kaggle_client() as client:
+        response = client.kernels.cancel_kernel_session(request)
+    error = getattr(response, "error_message", None)
+    if error:
+        raise RuntimeError(str(error))
+
+
 def execute_remote_kaggle_run(payload: dict[str, Any], job_id: str, check_cancelled=None):
     """Execute a complete cloud GPU training lifecycle via Kaggle."""
     import time
@@ -76,12 +90,28 @@ def execute_remote_kaggle_run(payload: dict[str, Any], job_id: str, check_cancel
 
     dispatch_info = dispatch_kaggle_run(payload)
     kernel_id = dispatch_info["kernel_id"]
+    kernel_session_id = dispatch_info.get("kernel_session_id")
+    if kernel_session_id:
+        # Keep the provider session ID private in the job payload. Stop requests
+        # need it, but it is not user-facing run configuration.
+        with database() as c:
+            job_row = c.execute("SELECT payload FROM jobs WHERE id=?", (job_id,)).fetchone()
+            if job_row:
+                job_payload = json.loads(job_row["payload"] or "{}")
+                job_payload["_kaggle_kernel_session_id"] = int(kernel_session_id)
+                c.execute("UPDATE jobs SET payload=? WHERE id=?", (json.dumps(job_payload), job_id))
+        if check_cancelled and check_cancelled():
+            from core.exceptions import TrainingStopped
+
+            cancel_kaggle_session(int(kernel_session_id))
+            raise TrainingStopped("Stopped while Kaggle was queuing the kernel")
     set_run_state(
         progress_json=json.dumps(
             {
                 "phase": "cloud_startup",
                 "provider": "Kaggle Cloud GPU",
                 "kernel_id": kernel_id,
+                "kernel_session_id": kernel_session_id,
                 "remote_status": "SUBMITTED",
                 "message": "Kernel submitted; waiting for Kaggle to start the worker.",
                 "started_at": time.time(),
@@ -189,7 +219,18 @@ def execute_remote_kaggle_run(payload: dict[str, Any], job_id: str, check_cancel
 
         if current_status == "COMPLETE":
             break
-        elif current_status in ("ERROR", "CANCELLED", "FAILED", "DELETED"):
+        elif current_status in (
+            "ERROR",
+            "CANCELLED",
+            "CANCEL_REQUESTED",
+            "CANCEL_ACKNOWLEDGED",
+            "FAILED",
+            "DELETED",
+        ):
+            if current_status in ("CANCELLED", "CANCEL_REQUESTED", "CANCEL_ACKNOWLEDGED"):
+                from core.exceptions import TrainingStopped
+
+                raise TrainingStopped(f"Kaggle session was {current_status.lower()}.")
             err_msg = (
                 status_info.get("error") or f"Kaggle kernel exited with status: {current_status}"
             )

@@ -8,7 +8,7 @@ from domain import LaunchRun
 from pydantic import ValidationError
 from db.database import database, init_db
 from .conftest import complete, decision_payload
-from jobs import submit_run
+from jobs import submit_run, stop_job
 from worker import claim, work, recover
 from api.routers.runs import detail
 from storage import contained, sha256
@@ -78,6 +78,58 @@ def test_queue_duplicate_stop_recovery(client, config):
     recover()
     assert detail("interrupted")["status"] == "FAILED"
     assert client.get("/api/v1/runs/jobs").json()["jobs"][0]["status"] == "FAILED"
+
+
+def test_running_kaggle_stop_requests_remote_session_cancel(client, config, monkeypatch):
+    submit_run(config)
+    with database() as c:
+        c.execute(
+            "UPDATE jobs SET kind='kaggle_train',status='RUNNING',payload=? WHERE id=?",
+            (
+                json.dumps({"run_id": config.run_id, "_kaggle_kernel_session_id": 376045684}),
+                config.run_id,
+            ),
+        )
+        c.execute(
+            "UPDATE runs SET status='RUNNING',progress_json=? WHERE id=?",
+            (json.dumps({"kernel_id": "nexpectarpit/traintrace-run-test"}), config.run_id),
+        )
+
+    cancelled = []
+    monkeypatch.setattr(
+        "cloud.kaggle_bridge.cancel_kaggle_session",
+        lambda session_id: cancelled.append(session_id),
+    )
+    result = stop_job(config.run_id)
+
+    assert cancelled == [376045684]
+    assert "sent to Kaggle" in result["message"]
+    with database() as c:
+        row = c.execute(
+            "SELECT status,cancel_requested FROM jobs WHERE id=?", (config.run_id,)
+        ).fetchone()
+    assert row["status"] == "RUNNING"
+    assert row["cancel_requested"] == 1
+
+
+def test_recover_marks_remote_kaggle_cancellation_stopped(client, config):
+    submit_run(config)
+    with database() as c:
+        c.execute(
+            "UPDATE jobs SET kind='kaggle_train',status='RUNNING' WHERE id=?", (config.run_id,)
+        )
+        c.execute("UPDATE runs SET status='RUNNING' WHERE id=?", (config.run_id,))
+        c.execute(
+            "INSERT INTO events(run_id,message) VALUES(?,?)",
+            (config.run_id, "Kaggle Cloud GPU state: CANCEL_ACKNOWLEDGED"),
+        )
+
+    recover()
+
+    assert detail(config.run_id)["status"] == "STOPPED"
+    with database() as c:
+        job = c.execute("SELECT status FROM jobs WHERE id=?", (config.run_id,)).fetchone()
+    assert job["status"] == "STOPPED"
 
 
 def test_single_claim_and_configuration(client, config):

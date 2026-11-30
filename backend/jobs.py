@@ -215,7 +215,8 @@ def submit_audit(request, protocol):
 
 
 def stop_job(job_id):
-    remote_kernel_id = None
+    remote_session_id = None
+    is_kaggle = False
     with database() as c:
         c.execute("BEGIN IMMEDIATE")
         job = c.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
@@ -264,24 +265,23 @@ def stop_job(job_id):
             if not changed:
                 raise ValueError("Job completed before the stop request was applied")
             if job["kind"] == "kaggle_train":
-                run = c.execute("SELECT progress_json FROM runs WHERE id=?", (job_id,)).fetchone()
-                if run and run["progress_json"]:
-                    try:
-                        remote_kernel_id = json.loads(run["progress_json"]).get("kernel_id")
-                    except (TypeError, json.JSONDecodeError):
-                        pass
-                if not remote_kernel_id:
-                    event = c.execute(
-                        "SELECT message FROM events WHERE run_id=? AND message LIKE 'Kaggle kernel pushed successfully. Kernel ID:%' ORDER BY id DESC LIMIT 1",
-                        (job_id,),
-                    ).fetchone()
-                    if event:
-                        remote_kernel_id = event["message"].split("Kernel ID:", 1)[-1].strip()
+                is_kaggle = True
+                try:
+                    remote_session_id = json.loads(job["payload"] or "{}").get(
+                        "_kaggle_kernel_session_id"
+                    )
+                except (TypeError, json.JSONDecodeError):
+                    pass
     message = "Stop requested; completed epochs and checkpoints are retained."
-    if job["kind"] == "kaggle_train":
-        message += " TrainTrace cannot stop the Kaggle kernel through the installed Kaggle API; stop the remote session on Kaggle."
-        if remote_kernel_id:
-            message += f" Kernel: {remote_kernel_id}."
+    if is_kaggle:
+        if remote_session_id:
+            try:
+                from cloud.kaggle_bridge import cancel_kaggle_session
+
+                cancel_kaggle_session(int(remote_session_id))
+                message = "Stop requested in TrainTrace and sent to Kaggle; completed epochs and checkpoints are retained."
+            except Exception as exc:
+                message += f" Kaggle did not confirm remote cancellation ({type(exc).__name__}: {exc})."
         else:
-            message += " The kernel ID is not yet available; check Kaggle if submission completes."
+            message += " Kaggle session ID is unavailable, so only TrainTrace monitoring was stopped."
     return {"message": message}

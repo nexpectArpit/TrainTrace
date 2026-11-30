@@ -192,7 +192,7 @@ export default function RunExecutionPanel({ workspace }) {
         activeStates.includes(executionStatus) && (
           <button
             className="danger"
-            disabled={busy || !online || live?.cancel_requested}
+            disabled={busy || live?.cancel_requested}
             onClick={() => stop(run.id)}
           >
             {live?.cancel_requested ? "Stopping…" : "Stop run"}
