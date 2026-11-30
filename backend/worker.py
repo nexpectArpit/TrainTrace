@@ -16,7 +16,7 @@ def recover():
         remotely_cancelled = c.execute(
             "SELECT j.id FROM jobs j WHERE j.status='RUNNING' AND j.kind='kaggle_train' "
             "AND EXISTS (SELECT 1 FROM events e WHERE e.run_id=j.id "
-            "AND (e.message LIKE '%CANCEL_ACKNOWLEDGED%' OR e.message LIKE '%CANCELLED%'))"
+            "AND (e.message LIKE '%%CANCEL_ACKNOWLEDGED%%' OR e.message LIKE '%%CANCELLED%%'))"
         ).fetchall()
         for row in remotely_cancelled:
             c.execute(
